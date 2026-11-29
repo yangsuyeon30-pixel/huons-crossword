@@ -358,7 +358,7 @@ function showGmDone(team){
     if(src) box.innerHTML = src.outerHTML.replace(/id="(g[A-Za-z]+)"/g, 'id="$1D"').replace(/url\(#(g[A-Za-z]+)\)/g, 'url(#$1D)')
       + '<div class="gm-say"><b>GAME MASTER</b><span id="gmLineDone"></span></div>';
   }
-  setTimeout(() => typeLine($('gmLineDone'), `…흥미롭군. 휴온스 감옥을 뚫어내다니. 축하한다, ${team}. 다음 게임에서 다시 보자.`), 2600);
+  setTimeout(() => typeLine($('gmLineDone'), `…흥미롭군. 축하한다, ${team}. 다음 게임에서 다시 보자.`), 2600);
 }
 async function loadLobby(){
   try{
