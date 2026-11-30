@@ -11,7 +11,7 @@
 .login{max-width:400px;margin:8vh auto 0;padding:32px;text-align:center}
 .login .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(135deg,var(--brand),var(--accent));display:grid;place-items:center;color:#fff}
 .login h2{margin:0 0 6px}
-#app{display:none}
+#login{display:none}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
 .head h1{margin:0;font-size:28px;letter-spacing:-.03em}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -160,7 +160,7 @@ async function tryLogin(pw){
   loadAll();return true;
 }
 $('lf').addEventListener('submit',async e=>{e.preventDefault();if(!await tryLogin($('pw').value)){toast('비밀번호가 틀렸어요');$('pw').select()}});
-if(PW) tryLogin(PW).then(ok=>{if(!ok)try{sessionStorage.removeItem('hp_pw')}catch(e){}});
+loadAll();
 
 function countUp(el,to,dec=0){const s=performance.now();const f=n=>{const p=Math.min(1,(n-s)/700),v=to*(1-Math.pow(1-p,3));el.textContent=dec?v.toFixed(dec):Math.round(v).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const PAL=['#0e9b8b','#2f5bea','#f59e0b','#a855f7','#ef4444','#64748b'];
