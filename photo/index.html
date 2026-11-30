@@ -67,8 +67,8 @@
   <section class="hero">
     <div>
       <span class="tag">📸 사진 제출 창구</span>
-      <h1>사진 한 장,<br><b>이름과 함께</b> 올려주세요</h1>
-      <p>올린 사진은 관리자만 볼 수 있어요. 이름으로 찾아서 크게 확인합니다.</p>
+      <h1>사진 한 장,<br><b>조명과 함께</b> 올려주세요</h1>
+      <p>올린 사진은 관리자만 볼 수 있어요. 조명으로 찾아서 크게 확인합니다.</p>
       <div class="stats">
         <div class="stat a"><div class="n" id="sTotal">–</div><div class="l">누적 사진</div></div>
         <div class="stat b"><div class="n" id="sToday">–</div><div class="l">최근 24시간</div></div>
@@ -86,11 +86,7 @@
           </div>
           <input type="file" id="file" accept="image/*" hidden>
         </div>
-        <div class="row">
-          <div><label for="name">이름 <span class="req">*</span></label><input id="name" maxlength="40" placeholder="홍길동" required autocomplete="name"></div>
-          <div><label for="dept">소속 / 부서</label><input id="dept" maxlength="40" placeholder="예) 인사팀"></div>
-        </div>
-        <div class="field"><label for="memo">메모</label><input id="memo" maxlength="200" placeholder="남길 말 (선택)"></div>
+        <div class="field"><label for="name">조명 <span class="req">*</span></label><input id="name" maxlength="40" placeholder="예) 1조" required autocomplete="off"></div>
         <div class="bar" id="bar"><i id="barI"></i></div>
         <button class="btn" id="go" type="submit" style="width:100%;margin-top:18px" disabled>사진 올리기</button>
         <div class="tips"><span>🔒 관리자만 열람</span><span>⚡ 큰 사진은 자동 최적화</span><span>📱 모바일 촬영 OK</span></div>
@@ -106,8 +102,8 @@
 
   <section class="flow">
     <div class="card step"><div class="no">01</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><h3>사진 고르기</h3><p>갤러리에서 고르거나 바로 촬영해요.</p></div>
-    <div class="card step"><div class="no">02</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>이름 적기</h3><p>관리자가 이름으로 찾아요. 정확히!</p></div>
-    <div class="card step"><div class="no">03</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></div><h3>관리자 확인</h3><p>이름 검색 → 사진 크게 확대해서 확인.</p></div>
+    <div class="card step"><div class="no">02</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>조명 적기</h3><p>관리자가 조명으로 찾아요. 정확히!</p></div>
+    <div class="card step"><div class="no">03</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></div><h3>관리자 확인</h3><p>조명 검색 → 사진 크게 확대해서 확인.</p></div>
   </section>
 
   <footer>© HUONS · 사진은 안전하게 보관됩니다</footer>
@@ -191,12 +187,12 @@ $('f').addEventListener('submit',async e=>{
     const path=crypto.randomUUID()+'.'+o.ext;
     const up=await sb.storage.from(C.bucket).upload(path,o.blob,{contentType:o.type,upsert:false});
     if(up.error) throw up.error;
-    const ins=await sb.from('hp_photos').insert({name,dept:$('dept').value.trim()||null,memo:$('memo').value.trim()||null,file_path:path,size_bytes:o.blob.size});
+    const ins=await sb.from('hp_photos').insert({name,file_path:path,size_bytes:o.blob.size});
     if(ins.error) throw ins.error;
     $('barI').style.width='100%';
     setTimeout(()=>{
       progress(false);$('f').style.display='none';$('done').style.display='block';
-      $('doneMsg').textContent=`${name} 님의 사진이 잘 전달됐어요.`;loadStats();
+      $('doneMsg').textContent=`${name} 사진이 잘 전달됐어요.`;loadStats();
     },300);
   }catch(err){
     progress(false);toast('업로드 실패: '+(err.message||err));
@@ -204,7 +200,7 @@ $('f').addEventListener('submit',async e=>{
   }
 });
 $('again').addEventListener('click',()=>{
-  picked=null;fileIn.value='';$('memo').value='';drop.querySelectorAll('img,.chg').forEach(n=>n.remove());
+  picked=null;fileIn.value='';drop.querySelectorAll('img,.chg').forEach(n=>n.remove());
   $('done').style.display='none';$('f').style.display='block';$('go').textContent='사진 올리기';validate();
 });
 </script>

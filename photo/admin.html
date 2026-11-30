@@ -92,7 +92,7 @@
 
     <div class="kpis">
       <div class="card kpi"><div class="dot" style="background:var(--brand)"></div><div class="l">누적 사진</div><div class="n"><span id="kTotal">0</span><small>장</small></div></div>
-      <div class="card kpi"><div class="dot" style="background:var(--accent)"></div><div class="l">제출한 사람</div><div class="n"><span id="kPeople">0</span><small>명</small></div></div>
+      <div class="card kpi"><div class="dot" style="background:var(--accent)"></div><div class="l">참여한 조</div><div class="n"><span id="kPeople">0</span><small>개 조</small></div></div>
       <div class="card kpi"><div class="dot" style="background:var(--warm)"></div><div class="l">오늘 제출</div><div class="n"><span id="kToday">0</span><small>장</small></div></div>
       <div class="card kpi"><div class="dot" style="background:#a855f7"></div><div class="l">사용 용량</div><div class="n"><span id="kSize">0</span><small id="kUnit">MB</small></div></div>
     </div>
@@ -105,7 +105,7 @@
         <div class="hours" id="hours"></div><div class="hrs-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>
       </div>
       <div class="card chart">
-        <h3>소속별 TOP 6</h3><div class="sub">부서별 제출 비중</div>
+        <h3>조별 TOP 6</h3><div class="sub">조별 제출 사진 수</div>
         <div class="dept" id="dept"></div>
         <div class="gauge">
           <svg width="74" height="74" viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#eef2f4" stroke-width="6"/><circle id="gArc" cx="21" cy="21" r="16" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 100.5" transform="rotate(-90 21 21)" style="transition:stroke-dasharray .8s"/><text id="gTxt" x="21" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">0%</text></svg>
@@ -116,7 +116,7 @@
 
     <div class="card search">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" placeholder="이름 또는 소속으로 검색 (예: 홍길동)" autocomplete="off">
+      <input id="q" placeholder="조명으로 검색 (예: 1조)" autocomplete="off">
     </div>
     <div class="meta"><span id="cnt"></span><span>사진을 누르면 확대</span></div>
     <div class="grid" id="grid"></div>
@@ -192,7 +192,7 @@ async function search(){
   $('cnt').innerHTML=q?`<b style="color:var(--ink)">"${esc(q)}"</b> 검색 결과 ${data.length}장`:`전체 ${data.length}장 (최신순)`;
   const hl=s=>{s=esc(s);if(!q)return s;const e=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(e,'gi'),m=>`<mark>${m}</mark>`)};
   $('grid').innerHTML=data.length?data.map((p,i)=>`<div class="card ph" data-i="${i}" tabindex="0"><div class="im" style="background-image:url('${urlOf(p.file_path)}')"></div><div class="tx"><div class="nm">${hl(p.name)}</div><div class="sm">${p.dept?hl(p.dept)+' · ':''}${fmt(p.created_at)}</div>${p.memo?`<div class="sm">💬 ${esc(p.memo)}</div>`:''}</div></div>`).join('')
-    :`<div class="empty" style="grid-column:1/-1"><div style="font-size:40px">🔍</div><b>${q?'찾는 이름이 없어요':'아직 올라온 사진이 없어요'}</b></div>`;
+    :`<div class="empty" style="grid-column:1/-1"><div style="font-size:40px">🔍</div><b>${q?'찾는 조가 없어요':'아직 올라온 사진이 없어요'}</b></div>`;
 }
 $('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(search,250)});
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.ph');if(c)openLb(+c.dataset.i)});
