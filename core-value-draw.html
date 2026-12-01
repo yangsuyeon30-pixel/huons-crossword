@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>핵심가치 조별 추첨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, a lively team workshop moment, still company-proper
+   IDEA a raffle board: ten numbered tickets that flip over to show their value
+   PICTURE the 10-ticket board itself, large, each card rolling through values before it lands
+   COLOUR Huons teal ground band, white tickets, one colour per core value
+   TYPE Gothic A1 900 for numbers and values, Gothic A1 for text
+   LAYOUT title + buttons on top, board 5x2 on laptop, 2 columns on phone, tally below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1716);--ink:light-dark(#10201e,#e8f3f1);--muted:light-dark(#55676a,#93a8a6);--line:light-dark(#d7e3e1,#26403d);--band:light-dark(#0e9b8b,#0b5e55);--card:light-dark(#ffffff,#132422);--back:light-dark(#e9f6f4,#183330)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Gothic A1','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1180px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px);padding-bottom:96px}
+.head{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:900}
+.sub{margin:10px 0 0;opacity:.92;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px 6px 8px;font-weight:700;font-size:15px}
+.chip i{width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fff}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;padding:0 20px;font-weight:900;font-size:16px;border:0;transition:transform .1s,background .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.go{background:#fff;color:#0b6f64}
+.go:hover:not(:disabled){background:#e6fffb}
+.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.mode{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;width:100%}
+.mode input{width:20px;height:20px;accent-color:#fff;margin:0}
+main{margin-top:-64px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
+.t{position:relative;aspect-ratio:3/4;perspective:900px;border:0;padding:0;background:none;min-height:0;border-radius:18px}
+.t .in{position:absolute;inset:0;transition:transform .6s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.t.done .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;box-shadow:0 2px 0 var(--line),0 10px 24px rgba(8,60,54,.12)}
+.front{background:var(--card);border:2px solid var(--line);color:var(--ink)}
+.front .n{font-size:clamp(40px,5.4vw,68px);font-weight:900;line-height:1;letter-spacing:-.03em}
+.front .n small{font-size:.42em;margin-left:2px}
+.front .hint{font-size:14px;color:var(--muted);font-weight:700}
+.front .roll{font-size:clamp(17px,1.9vw,22px);font-weight:900;color:var(--rc,var(--muted));min-height:1.4em}
+.t.rolling .front{border-color:var(--rc,var(--line))}
+.t:not(.done):not(.rolling):hover .front{border-color:#0e9b8b}
+.t:focus-visible{outline:3px solid #0e9b8b;outline-offset:3px}
+.back{transform:rotateY(180deg);background:var(--c);color:#fff;text-align:center}
+.back .n{font-size:16px;font-weight:700;opacity:.9}
+.back .v{font-size:clamp(22px,2.6vw,32px);font-weight:900;line-height:1.15;letter-spacing:-.02em;word-break:keep-all}
+.back .d{font-size:13px;opacity:.9;line-height:1.4;word-break:keep-all}
+.status{margin:20px 0 0;font-weight:700;color:var(--muted);text-align:center;min-height:1.6em}
+.tally{margin-top:36px;padding-bottom:56px}
+.tally h2{font-size:24px;letter-spacing:-.02em;margin:0 0 14px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);align-items:center;gap:14px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card)}
+.row b{display:flex;align-items:center;gap:10px;font-weight:900;white-space:nowrap}
+.row b i{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}
+.teams{display:flex;flex-wrap:wrap;gap:6px}
+.tg{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+.none{color:var(--muted);font-size:15px}
+.note{color:var(--muted);font-size:14px;margin-top:14px}
+@media(max-width:860px){.board{grid-template-columns:repeat(5,minmax(0,1fr))}.back .d{display:none}}
+@media(max-width:600px){header{padding-bottom:84px}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.t{aspect-ratio:16/10}.back .d{display:block}.controls button{flex:1 1 auto}.row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.t .in{transition:none}}
+</style>
+</head>
+<body>
+<header class="pad">
+  <div class="inner head">
+    <div>
+      <h1>핵심가치 조별 추첨</h1>
+      <p class="sub">1조부터 10조까지, 각 조가 맡을 핵심가치를 하나씩 뽑습니다.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="controls">
+      <button class="go" id="all">전체 추첨</button>
+      <button class="ghost" id="reset">다시 하기</button>
+      <label class="mode"><input type="checkbox" id="even" checked> 가치마다 2개 조씩 고르게 배정</label>
+    </div>
+  </div>
+</header>
+<main class="pad">
+  <div class="inner">
+    <div class="board" id="board"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <section class="tally">
+      <h2>가치별 배정 결과</h2>
+      <div class="rows" id="rows"></div>
+      <p class="note">카드를 하나씩 눌러 조별로 뽑거나, 전체 추첨으로 1조부터 차례대로 공개할 수 있습니다. 결과는 이 브라우저에 저장되어 새로고침해도 유지됩니다.</p>
+    </section>
+  </div>
+</main>
+<script>
+{
+const VALUES=[
+  {k:'고객 중심',c:'#1f6fd6',d:'고객의 관점에서 생각하고 행동합니다'},
+  {k:'혁신 주도',c:'#7b3fe0',d:'새로운 방식으로 변화를 이끕니다'},
+  {k:'타이밍',c:'#e2560f',d:'필요한 순간에 빠르게 실행합니다'},
+  {k:'지속 가능',c:'#14894a',d:'오래 이어갈 가치를 만듭니다'},
+  {k:'시너지',c:'#d1336e',d:'함께할 때 더 큰 힘을 냅니다'}
+];
+const TEAMS=10, KEY='huons-core-value-draw-v1';
+const $=id=>document.getElementById(id);
+const board=$('board'),rows=$('rows'),status=$('status'),btnAll=$('all'),btnReset=$('reset'),even=$('even');
+let result=Array(TEAMS).fill(null), busy=false;
+
+function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({result,even:even.checked}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.result)&&s.result.length===TEAMS){result=s.result.map(v=>Number.isInteger(v)&&v>=0&&v<VALUES.length?v:null);even.checked=s.even!==false}}catch(e){}}
+
+function pool(){
+  if(!even.checked) return VALUES.map((_,i)=>i);
+  const per=TEAMS/VALUES.length, p=[];
+  VALUES.forEach((_,i)=>{const used=result.filter(r=>r===i).length;for(let j=used;j<per;j++)p.push(i)});
+  return p;
+}
+
+$('chips').innerHTML=VALUES.map(v=>`<span class="chip" style="--c:${v.c}"><i></i>${v.k}</span>`).join('');
+
+board.innerHTML=Array.from({length:TEAMS},(_,i)=>`
+  <button class="t" id="t${i}" aria-label="${i+1}조 추첨">
+    <div class="in">
+      <div class="face front"><div class="n">${i+1}<small>조</small></div><div class="roll"></div><div class="hint">눌러서 뽑기</div></div>
+      <div class="face back"><div class="n">${i+1}조</div><div class="v"></div><div class="d"></div></div>
+    </div>
+  </button>`).join('');
+
+function paintCard(i){
+  const el=$('t'+i), r=result[i];
+  el.classList.toggle('done',r!==null);
+  el.classList.remove('rolling');
+  el.querySelector('.roll').textContent='';
+  el.querySelector('.hint').hidden=false;
+  if(r!==null){const v=VALUES[r];el.querySelector('.back').style.setProperty('--c',v.c);el.querySelector('.v').textContent=v.k;el.querySelector('.d').textContent=v.d;el.setAttribute('aria-label',`${i+1}조: ${v.k}`)}
+  else el.setAttribute('aria-label',`${i+1}조 추첨`);
+}
+function paintTally(){
+  rows.innerHTML=VALUES.map((v,vi)=>{
+    const ts=result.map((r,i)=>r===vi?i+1:0).filter(Boolean);
+    return `<div class="row" style="--c:${v.c}"><b><i></i>${v.k}</b><div class="teams">${ts.length?ts.map(t=>`<span class="tg">${t}조</span>`).join(''):'<span class="none">아직 없음</span>'}</div></div>`;
+  }).join('');
+  const left=result.filter(r=>r===null).length;
+  status.textContent=busy?'추첨 중…':left===TEAMS?'카드를 누르거나 전체 추첨을 시작하세요.':left?`${TEAMS-left}개 조 완료, ${left}개 조 남음`:'10개 조 추첨이 모두 끝났습니다.';
+  btnAll.disabled=busy||left===0;
+  btnReset.disabled=busy;
+  even.disabled=busy||left<TEAMS;
+}
+function paintAll(){for(let i=0;i<TEAMS;i++)paintCard(i);paintTally()}
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function draw(i){
+  if(result[i]!==null) return;
+  const p=pool(); if(!p.length) return;
+  const pick=p[rand(p.length)];
+  const el=$('t'+i), roll=el.querySelector('.roll');
+  el.classList.add('rolling'); el.querySelector('.hint').hidden=true;
+  const steps=reduce?1:16;
+  for(let s=0;s<steps;s++){
+    const v=VALUES[s===steps-1?pick:p[rand(p.length)]];
+    roll.textContent=v.k; el.style.setProperty('--rc',v.c);
+    await wait(50+s*s*1.2);
+  }
+  result[i]=pick; save(); paintCard(i); paintTally();
+  await wait(reduce?0:450);
+}
+
+async function run(fn){if(busy)return;busy=true;paintTally();try{await fn()}finally{busy=false;paintTally()}}
+
+board.addEventListener('click',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.id.slice(1);if(result[i]===null)run(()=>draw(i))});
+btnAll.addEventListener('click',()=>run(async()=>{for(let i=0;i<TEAMS;i++)await draw(i)}));
+btnReset.addEventListener('click',()=>{if(busy)return;result=Array(TEAMS).fill(null);save();paintAll()});
+even.addEventListener('change',()=>{save();paintTally()});
+
+load(); paintAll();
+}
+</script>
+</body>
+</html>
