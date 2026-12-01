@@ -54,6 +54,16 @@
 .ph{position:relative}
 .ph .x{position:absolute;top:8px;right:8px;z-index:2;appearance:none;border:0;background:rgba(220,38,38,.92);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
 .ph .x:hover{background:#b91c1c}
+.dl{margin-top:12px;padding:18px}
+.dl .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dl h3{margin:0;font-size:15px}.dl .sub{font-size:12px;color:var(--muted)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.team{appearance:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8fbfb;font:inherit;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.team:hover{border-color:var(--brand);background:#effaf8}
+.team b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.team span{font-size:12px;color:var(--muted);flex:none}
+.team i{font-style:normal;color:var(--brand-d);font-weight:800;font-size:13px;flex:none}
+.team:disabled{opacity:.6;cursor:wait}
+.btn.sm{padding:9px 14px;font-size:14px}
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}
 /* lightbox */
 .lb{position:fixed;inset:0;background:#080f13;z-index:50;display:none;flex-direction:column}
@@ -115,6 +125,14 @@
       </div>
     </div>
 
+    <div class="card dl">
+      <div class="hd">
+        <div><h3>조별 사진 다운로드</h3><div class="sub">조를 누르면 그 조 사진이 ZIP 파일로 저장돼요</div></div>
+        <button class="btn sm" id="dlAll">⬇ 전체 다운로드</button>
+      </div>
+      <div class="teams" id="teams"></div>
+    </div>
+
     <div class="card search">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="q" placeholder="조명으로 검색 (예: 1조)" autocomplete="off">
@@ -142,6 +160,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="config.js"></script>
 <script>
 const C=window.HP_CONFIG, sb=supabase.createClient(C.url,C.key), $=id=>document.getElementById(id);
@@ -210,7 +229,47 @@ async function delPhoto(i){
   toast('삭제했어요');loadAll();return true;
 }
 $('grid').addEventListener('keydown',e=>{const c=e.target.closest('.ph');if(c&&e.key==='Enter')openLb(+c.dataset.i)});
-function loadAll(){loadStats();search()}
+function loadAll(){loadStats();search();loadTeams()}
+
+// ===== 조별 다운로드 =====
+let allPhotos=[];
+async function loadTeams(){
+  const {data,error}=await sb.rpc('hp_admin_search',{p_pw:PW,p_q:''});
+  if(error) return;
+  allPhotos=data||[];
+  const g={};allPhotos.forEach(p=>{(g[p.name]=g[p.name]||[]).push(p)});
+  const names=Object.keys(g).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+  $('dlAll').disabled=!allPhotos.length;
+  $('teams').innerHTML=names.length?names.map(n=>`<button class="team" data-team="${esc(n)}"><b>${esc(n)}</b><span>${g[n].length}장</span><i>⬇</i></button>`).join('')
+    :'<div class="muted" style="font-size:14px">아직 올라온 사진이 없어요</div>';
+}
+const safe=s=>String(s).replace(/[\\/:*?"<>|]+/g,'_').trim()||'사진';
+const stamp=d=>{const t=new Date(d),z=n=>String(n).padStart(2,'0');return `${z(t.getMonth()+1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}`};
+async function downloadZip(list,zipName,btn){
+  if(!list.length)return;
+  const label=btn.innerHTML;btn.disabled=true;
+  try{
+    const zip=new JSZip(),used={};let done=0,fail=0;
+    const byTeam=new Set(list.map(p=>p.name)).size>1;
+    await Promise.all(list.map(async(p,i)=>{
+      try{
+        const r=await fetch(urlOf(p.file_path));if(!r.ok)throw 0;
+        const ext=(p.file_path.split('.').pop()||'jpg');
+        let base=`${safe(p.name)}_${stamp(p.created_at)}`;used[base]=(used[base]||0)+1;if(used[base]>1)base+=`_${used[base]}`;
+        zip.file((byTeam?safe(p.name)+'/':'')+base+'.'+ext,await r.blob());
+      }catch(e){fail++}
+      done++;btn.innerHTML=`<b>받는 중… ${done}/${list.length}</b>`;
+    }));
+    btn.innerHTML='<b>압축 중…</b>';
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safe(zipName)+'.zip';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(fail?`${list.length-fail}장 저장, ${fail}장 실패`:`${list.length}장 저장했어요`);
+  }catch(e){toast('다운로드 실패')}
+  btn.innerHTML=label;btn.disabled=false;
+}
+$('teams').addEventListener('click',e=>{const b=e.target.closest('.team');if(!b)return;const n=b.dataset.team;downloadZip(allPhotos.filter(p=>p.name===n),`${n}_사진`,b)});
+$('dlAll').onclick=e=>downloadZip(allPhotos,'전체_사진',e.currentTarget);
 $('refresh').onclick=loadAll;
 
 // ===== Lightbox with zoom & pan =====
