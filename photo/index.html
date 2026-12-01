@@ -46,6 +46,15 @@
 @keyframes pop{0%{transform:scale(.4);opacity:0}80%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
 .tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tips span{font-size:12px;font-weight:600;color:var(--muted);background:#f1f5f9;padding:6px 10px;border-radius:999px}
+.mine{margin:30px 0 0;padding:22px;display:none}
+.mine h2{margin:0 0 4px;font-size:19px}.mine .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mi{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.mi .im{aspect-ratio:4/3;background:#e6eef0 center/cover no-repeat}
+.mi .tx{padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
+.mi .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.del{appearance:none;border:1px solid #fecaca;background:#fef2f2;color:var(--bad);font:inherit;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;flex:none}
+.del:hover{background:#fee2e2}
 @media (max-width:760px){
   .hero{grid-template-columns:1fr}
   .flow{grid-template-columns:1fr}
@@ -60,8 +69,6 @@
     <a class="logo" href="./"><i>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
     </i>HUONS PHOTO</a>
-    <a class="pill" href="admin.html">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>관리자</a>
   </nav>
 
   <section class="hero">
@@ -100,6 +107,12 @@
     </div>
   </section>
 
+  <section class="card mine" id="mine">
+    <h2>내가 올린 사진</h2>
+    <div class="sub">이 기기에서 올린 사진만 보여요. 잘못 올렸으면 삭제하세요.</div>
+    <div class="mgrid" id="mgrid"></div>
+  </section>
+
   <section class="flow">
     <div class="card step"><div class="no">01</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><h3>사진 고르기</h3><p>갤러리에서 고르거나 바로 촬영해요.</p></div>
     <div class="card step"><div class="no">02</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>조명 적기</h3><p>관리자가 조명으로 찾아요. 정확히!</p></div>
@@ -126,6 +139,26 @@ async function loadStats(){
   countUp($('sTotal'),data.total); countUp($('sToday'),data.today);
 }
 loadStats();
+
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function loadMine(){try{return JSON.parse(localStorage.getItem('hp_mine')||'[]')}catch(e){return[]}}
+function saveMine(a){try{localStorage.setItem('hp_mine',JSON.stringify(a))}catch(e){}}
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderMine(){
+  const a=loadMine();$('mine').style.display=a.length?'block':'none';
+  $('mgrid').innerHTML=a.map(m=>`<div class="mi"><div class="im" style="background-image:url('${sb.storage.from(C.bucket).getPublicUrl(m.path).data.publicUrl}')"></div><div class="tx"><b>${escH(m.name)}</b><button class="del" data-id="${m.id}">삭제</button></div></div>`).join('');
+}
+$('mgrid').addEventListener('click',async e=>{
+  const b=e.target.closest('.del');if(!b)return;
+  const m=loadMine().find(x=>x.id===b.dataset.id);if(!m)return;
+  if(!confirm('이 사진을 삭제할까요? 되돌릴 수 없어요.'))return;
+  b.disabled=true;b.textContent='삭제 중…';
+  const {data,error}=await sb.rpc('hp_delete_own',{p_id:m.id,p_token:m.token});
+  if(error){toast('삭제 실패: '+error.message);b.disabled=false;b.textContent='삭제';return}
+  if(data) await sb.storage.from(C.bucket).remove([data]);
+  saveMine(loadMine().filter(x=>x.id!==m.id));renderMine();loadStats();toast('삭제했어요');
+});
+renderMine();
 
 function validate(){ $('go').disabled = !(picked && $('name').value.trim()); }
 $('name').addEventListener('input',validate);
@@ -184,11 +217,13 @@ $('f').addEventListener('submit',async e=>{
   try{
     const o=await optimize(picked);
     if(o.blob.size>10*1024*1024) throw new Error('최적화 후에도 10MB를 넘어요');
-    const path=crypto.randomUUID()+'.'+o.ext;
+    const id=crypto.randomUUID(), token=crypto.randomUUID()+crypto.randomUUID();
+    const path=id+'.'+o.ext;
     const up=await sb.storage.from(C.bucket).upload(path,o.blob,{contentType:o.type,upsert:false});
     if(up.error) throw up.error;
-    const ins=await sb.from('hp_photos').insert({name,file_path:path,size_bytes:o.blob.size});
+    const ins=await sb.from('hp_photos').insert({id,name,file_path:path,size_bytes:o.blob.size,del_hash:await sha256(token)});
     if(ins.error) throw ins.error;
+    saveMine([{id,token,path,name,at:Date.now()},...loadMine()]);renderMine();
     $('barI').style.width='100%';
     setTimeout(()=>{
       progress(false);$('f').style.display='none';$('done').style.display='block';
