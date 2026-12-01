@@ -53,8 +53,7 @@ main{margin-top:-64px}
 .t:focus-visible{outline:3px solid #0e9b8b;outline-offset:3px}
 .back{transform:rotateY(180deg);background:var(--c);color:#fff;text-align:center}
 .back .n{font-size:16px;font-weight:700;opacity:.9}
-.back .v{font-size:clamp(22px,2.6vw,32px);font-weight:900;line-height:1.15;letter-spacing:-.02em;word-break:keep-all}
-.back .d{font-size:13px;opacity:.9;line-height:1.4;word-break:keep-all}
+.back .v{font-size:clamp(24px,3vw,36px);font-weight:900;line-height:1.15;letter-spacing:-.02em;word-break:keep-all}
 .status{margin:20px 0 0;font-weight:700;color:var(--muted);text-align:center;min-height:1.6em}
 .tally{margin-top:36px;padding-bottom:56px}
 .tally h2{font-size:24px;letter-spacing:-.02em;margin:0 0 14px}
@@ -66,8 +65,7 @@ main{margin-top:-64px}
 .tg{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:15px;white-space:nowrap}
 .none{color:var(--muted);font-size:15px}
 .note{color:var(--muted);font-size:14px;margin-top:14px}
-@media(max-width:860px){.board{grid-template-columns:repeat(5,minmax(0,1fr))}.back .d{display:none}}
-@media(max-width:600px){header{padding-bottom:84px}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.t{aspect-ratio:16/10}.back .d{display:block}.controls button{flex:1 1 auto}.row{grid-template-columns:1fr}}
+@media(max-width:600px){header{padding-bottom:84px}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.t{aspect-ratio:16/10}.controls button{flex:1 1 auto}.row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.t .in{transition:none}}
 </style>
 </head>
@@ -93,18 +91,18 @@ main{margin-top:-64px}
     <section class="tally">
       <h2>가치별 배정 결과</h2>
       <div class="rows" id="rows"></div>
-      <p class="note">카드를 하나씩 눌러 조별로 뽑거나, 전체 추첨으로 1조부터 차례대로 공개할 수 있습니다. 결과는 이 브라우저에 저장되어 새로고침해도 유지됩니다.</p>
+      <p class="note">카드를 하나씩 눌러 조별로 뽑거나, 전체 추첨으로 모든 조를 한 번에 공개할 수 있습니다. 결과는 이 브라우저에 저장되어 새로고침해도 유지됩니다.</p>
     </section>
   </div>
 </main>
 <script>
 {
 const VALUES=[
-  {k:'고객 중심',c:'#1f6fd6',d:'고객의 관점에서 생각하고 행동합니다'},
-  {k:'혁신 주도',c:'#7b3fe0',d:'새로운 방식으로 변화를 이끕니다'},
-  {k:'타이밍',c:'#e2560f',d:'필요한 순간에 빠르게 실행합니다'},
-  {k:'지속 가능',c:'#14894a',d:'오래 이어갈 가치를 만듭니다'},
-  {k:'시너지',c:'#d1336e',d:'함께할 때 더 큰 힘을 냅니다'}
+  {k:'고객 중심',c:'#1f6fd6'},
+  {k:'혁신 주도',c:'#7b3fe0'},
+  {k:'타이밍',c:'#e2560f'},
+  {k:'지속 가능',c:'#14894a'},
+  {k:'시너지',c:'#d1336e'}
 ];
 const TEAMS=10, KEY='huons-core-value-draw-v1';
 const $=id=>document.getElementById(id);
@@ -128,7 +126,7 @@ board.innerHTML=Array.from({length:TEAMS},(_,i)=>`
   <button class="t" id="t${i}" aria-label="${i+1}조 추첨">
     <div class="in">
       <div class="face front"><div class="n">${i+1}<small>조</small></div><div class="roll"></div><div class="hint">눌러서 뽑기</div></div>
-      <div class="face back"><div class="n">${i+1}조</div><div class="v"></div><div class="d"></div></div>
+      <div class="face back"><div class="n">${i+1}조</div><div class="v"></div></div>
     </div>
   </button>`).join('');
 
@@ -138,7 +136,7 @@ function paintCard(i){
   el.classList.remove('rolling');
   el.querySelector('.roll').textContent='';
   el.querySelector('.hint').hidden=false;
-  if(r!==null){const v=VALUES[r];el.querySelector('.back').style.setProperty('--c',v.c);el.querySelector('.v').textContent=v.k;el.querySelector('.d').textContent=v.d;el.setAttribute('aria-label',`${i+1}조: ${v.k}`)}
+  if(r!==null){const v=VALUES[r];el.querySelector('.back').style.setProperty('--c',v.c);el.querySelector('.v').textContent=v.k;el.setAttribute('aria-label',`${i+1}조: ${v.k}`)}
   else el.setAttribute('aria-label',`${i+1}조 추첨`);
 }
 function paintTally(){
@@ -173,10 +171,25 @@ async function draw(i){
   await wait(reduce?0:450);
 }
 
+async function drawAll(){
+  const idx=result.map((r,i)=>r===null?i:-1).filter(i=>i>=0);
+  if(!idx.length) return;
+  const p=pool(), picks={};
+  idx.forEach(i=>{if(even.checked){picks[i]=p.splice(rand(p.length),1)[0]}else picks[i]=p[rand(p.length)]});
+  idx.forEach(i=>{const el=$('t'+i);el.classList.add('rolling');el.querySelector('.hint').hidden=true});
+  const steps=reduce?1:22;
+  for(let s=0;s<steps;s++){
+    idx.forEach(i=>{const el=$('t'+i),v=VALUES[s===steps-1?picks[i]:rand(VALUES.length)];el.querySelector('.roll').textContent=v.k;el.style.setProperty('--rc',v.c)});
+    await wait(50+s*s*0.9);
+  }
+  idx.forEach(i=>{result[i]=picks[i]});
+  save(); paintAll();
+}
+
 async function run(fn){if(busy)return;busy=true;paintTally();try{await fn()}finally{busy=false;paintTally()}}
 
 board.addEventListener('click',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.id.slice(1);if(result[i]===null)run(()=>draw(i))});
-btnAll.addEventListener('click',()=>run(async()=>{for(let i=0;i<TEAMS;i++)await draw(i)}));
+btnAll.addEventListener('click',()=>run(drawAll));
 btnReset.addEventListener('click',()=>{if(busy)return;result=Array(TEAMS).fill(null);save();paintAll()});
 even.addEventListener('change',()=>{save();paintTally()});
 
