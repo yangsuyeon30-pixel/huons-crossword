@@ -60,6 +60,22 @@ details summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--huons-
 .rank{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#f8fafc;margin-bottom:8px;font-size:14px}
 .rank b{font-size:18px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
+/* 사진 갤러리 */
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.gallery .ph{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:#f8fafc;cursor:zoom-in;padding:0;aspect-ratio:16/9}
+.gallery .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery .ph span{position:absolute;left:6px;bottom:6px;background:rgba(15,23,42,.75);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+.gallery .ph .del{left:auto;right:6px;top:6px;bottom:auto;background:rgba(220,38,38,.9);cursor:pointer}
+.upload{display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--huons);color:var(--huons-dark);border-radius:12px;padding:12px;font-weight:800;font-size:14px;margin-top:10px;cursor:pointer;background:#f0fdfa}
+.upload input{display:none}
+/* 확대 뷰어 */
+#viewer{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+#viewer.hidden{display:none}
+#viewer .vstage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#viewer .vstage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;-webkit-user-drag:none;pointer-events:none}
+#viewer .vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;color:#fff;font-size:13px;font-weight:700}
+#viewer .vbtn{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:800;cursor:pointer;min-width:44px}
+#viewer .vhint{text-align:center;color:rgba(255,255,255,.7);font-size:12px;padding:0 12px 14px}
 </style>
 </head>
 <body>
@@ -134,7 +150,28 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
     <button class="btn btn-primary" style="margin-top:12px" onclick="restart()">다시 하기</button>
   </section>
 
+  <!-- 사진 자료 -->
+  <section class="card" id="photo-card">
+    <h3 style="margin:0 0 4px">📚 핵심가치 자료 사진</h3>
+    <p class="muted" style="margin:0">사진을 누르면 크게 열려요. <b>두 손가락으로 늘리면 확대</b>, 두 번 탭하면 확대/원래대로.</p>
+    <div class="gallery" id="gallery"></div>
+    <label class="upload">📷 내 사진 올리기<input type="file" accept="image/*" multiple id="photo-input"></label>
+  </section>
+
   <footer>휴온스그룹 핵심가치 교육용 · 무료 단일파일 (서버 없음) · huons-crossword.html</footer>
+</div>
+
+<div id="viewer" class="hidden" role="dialog" aria-label="사진 확대 보기">
+  <div class="vbar">
+    <button class="vbtn" onclick="viewerStep(-1)" aria-label="이전">‹</button>
+    <span id="v-title"></span>
+    <span style="display:flex;gap:6px">
+      <button class="vbtn" onclick="viewerStep(1)" aria-label="다음">›</button>
+      <button class="vbtn" onclick="closeViewer()" aria-label="닫기">✕</button>
+    </span>
+  </div>
+  <div class="vstage" id="v-stage"><img id="v-img" alt=""></div>
+  <div class="vhint">두 손가락으로 늘려 확대 · 두 번 탭 확대/원래대로 · 확대 후 끌어서 이동</div>
 </div>
 
 <script>
@@ -355,6 +392,131 @@ if(new URLSearchParams(location.search).has('all')){
  document.getElementById('input-name').value='강사';
 }
 setTimerOpt(true);
+
+// ===== 사진 갤러리 + 확대 뷰어 =====
+const PHOTOS = [
+ {src:'images/value1-customer.jpg', t:'고객중심'},
+ {src:'images/value2-innovation.jpg', t:'혁신주도'},
+ {src:'images/value3-timing.jpg', t:'타이밍'},
+ {src:'images/value4-sustainable.jpg', t:'지속가능'},
+ {src:'images/value5-synergy.jpg', t:'시너지'},
+];
+function renderGallery(){
+ const g=document.getElementById('gallery');g.innerHTML='';
+ PHOTOS.forEach((p,i)=>{
+   const b=document.createElement('button');b.className='ph';b.type='button';
+   b.setAttribute('aria-label',p.t+' 크게 보기');
+   b.innerHTML='<img loading="lazy" alt=""><span></span>';
+   b.querySelector('img').src=p.src;b.querySelector('span').textContent=p.t;
+   b.onclick=()=>openViewer(i);
+   if(p.mine){
+     const d=document.createElement('span');d.className='del';d.textContent='삭제';
+     d.onclick=e=>{e.stopPropagation();URL.revokeObjectURL(p.src);PHOTOS.splice(i,1);renderGallery();};
+     b.appendChild(d);
+   }
+   g.appendChild(b);
+ });
+}
+document.getElementById('photo-input').onchange=e=>{
+ const files=[...e.target.files];
+ const first=PHOTOS.length;
+ files.forEach((f,k)=>PHOTOS.push({src:URL.createObjectURL(f),t:'내 사진 '+(PHOTOS.filter(p=>p.mine).length+1),mine:true}));
+ e.target.value='';renderGallery();
+ if(files.length)openViewer(first);
+};
+renderGallery();
+
+const V={i:0,s:1,tx:0,ty:0,ptrs:new Map(),pinch:null,pan:null,lastTap:0,lastTapX:0,lastTapY:0,downX:0,downY:0,downT:0,moved:false};
+const vEl=document.getElementById('viewer'),vStage=document.getElementById('v-stage'),vImg=document.getElementById('v-img');
+function openViewer(i){
+ V.i=i;vEl.classList.remove('hidden');document.body.style.overflow='hidden';loadViewer();
+}
+function closeViewer(){vEl.classList.add('hidden');document.body.style.overflow='';V.ptrs.clear();}
+function viewerStep(d){V.i=(V.i+d+PHOTOS.length)%PHOTOS.length;loadViewer();}
+function loadViewer(){
+ const p=PHOTOS[V.i];vImg.src=p.src;
+ document.getElementById('v-title').textContent=p.t+'  ('+(V.i+1)+'/'+PHOTOS.length+')';
+ resetZoom();
+}
+function resetZoom(){V.s=1;V.tx=0;V.ty=0;applyT(true);}
+function clampT(){
+ const w=vImg.offsetWidth*V.s,h=vImg.offsetHeight*V.s,sw=vStage.clientWidth,sh=vStage.clientHeight;
+ const mx=Math.max(0,(w-sw)/2),my=Math.max(0,(h-sh)/2);
+ V.tx=Math.min(mx,Math.max(-mx,V.tx));V.ty=Math.min(my,Math.max(-my,V.ty));
+}
+function applyT(anim){
+ clampT();
+ vImg.style.transition=anim?'transform .2s ease':'none';
+ vImg.style.transform='translate(-50%,-50%) translate('+V.tx+'px,'+V.ty+'px) scale('+V.s+')';
+}
+function stagePt(e){const r=vStage.getBoundingClientRect();return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};}
+// (cx,cy)=화면 중심 기준 좌표를 고정한 채 배율을 ns로 변경
+function zoomAt(ns,cx,cy,anim){
+ ns=Math.min(6,Math.max(1,ns));
+ const qx=(cx-V.tx)/V.s,qy=(cy-V.ty)/V.s;
+ V.s=ns;V.tx=cx-ns*qx;V.ty=cy-ns*qy;applyT(anim);
+}
+function pinchInfo(){
+ const [a,b]=[...V.ptrs.values()];
+ return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};
+}
+vStage.addEventListener('pointerdown',e=>{
+ vStage.setPointerCapture(e.pointerId);
+ V.ptrs.set(e.pointerId,stagePt(e));
+ if(V.ptrs.size===2){
+   const p=pinchInfo();V.pinch={d:p.d,s:V.s,qx:(p.mx-V.tx)/V.s,qy:(p.my-V.ty)/V.s};V.pan=null;V.moved=true;
+ }else if(V.ptrs.size===1){
+   const p=stagePt(e);V.pan={x:p.x,y:p.y,tx:V.tx,ty:V.ty};V.downX=p.x;V.downY=p.y;V.downT=Date.now();V.moved=false;
+ }
+});
+vStage.addEventListener('pointermove',e=>{
+ if(!V.ptrs.has(e.pointerId))return;
+ V.ptrs.set(e.pointerId,stagePt(e));
+ if(V.ptrs.size>=2&&V.pinch){
+   const p=pinchInfo();
+   V.s=Math.min(6,Math.max(1,V.pinch.s*p.d/V.pinch.d));
+   V.tx=p.mx-V.s*V.pinch.qx;V.ty=p.my-V.s*V.pinch.qy;applyT(false);
+ }else if(V.pan){
+   const p=stagePt(e);
+   if(Math.hypot(p.x-V.downX,p.y-V.downY)>8)V.moved=true;
+   if(V.s>1){V.tx=V.pan.tx+(p.x-V.pan.x);V.ty=V.pan.ty+(p.y-V.pan.y);applyT(false);}
+ }
+});
+function endPtr(e){
+ if(!V.ptrs.has(e.pointerId))return;
+ const p=stagePt(e);
+ V.ptrs.delete(e.pointerId);
+ if(V.ptrs.size===1){ // 핀치 끝 → 남은 손가락으로 이동 계속
+   const q=[...V.ptrs.values()][0];V.pinch=null;V.pan={x:q.x,y:q.y,tx:V.tx,ty:V.ty};return;
+ }
+ if(V.ptrs.size)return;
+ V.pinch=null;
+ const wasPan=V.pan;V.pan=null;
+ if(!wasPan)return;
+ const dx=p.x-V.downX,dt=Date.now()-V.downT;
+ if(!V.moved){ // 탭
+   const now=Date.now();
+   if(now-V.lastTap<320&&Math.hypot(p.x-V.lastTapX,p.y-V.lastTapY)<30){
+     if(V.s>1)resetZoom();else zoomAt(2.5,p.x,p.y,true);
+     V.lastTap=0;
+   }else{V.lastTap=now;V.lastTapX=p.x;V.lastTapY=p.y;}
+ }else if(V.s===1&&Math.abs(dx)>60&&dt<600){ // 원래 크기일 때 좌우로 밀면 이전/다음
+   viewerStep(dx<0?1:-1);
+ }
+}
+vStage.addEventListener('pointerup',endPtr);
+vStage.addEventListener('pointercancel',endPtr);
+vStage.addEventListener('wheel',e=>{ // PC: 마우스 휠 / 트랙패드 확대
+ e.preventDefault();const p=stagePt(e);zoomAt(V.s*Math.exp(-e.deltaY*0.0025),p.x,p.y,false);
+},{passive:false});
+vStage.addEventListener('dblclick',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+ if(vEl.classList.contains('hidden'))return;
+ if(e.key==='Escape')closeViewer();else if(e.key==='ArrowRight')viewerStep(1);else if(e.key==='ArrowLeft')viewerStep(-1);
+});
+// iOS Safari 페이지 자체 핀치 확대 방지 (뷰어 안에서만 확대)
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(!vEl.classList.contains('hidden'))e.preventDefault();}));
+window.addEventListener('resize',()=>{if(!vEl.classList.contains('hidden'))applyT(false);});
 </script>
 </body>
 </html>
