@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>휴온스 포토 관리자</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="common.css">
+<style>
+.login{max-width:400px;margin:8vh auto 0;padding:32px;text-align:center}
+.login .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 14px;background:linear-gradient(135deg,var(--brand),var(--accent));display:grid;place-items:center;color:#fff}
+.login h2{margin:0 0 6px}
+#app{display:none}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.head h1{margin:0;font-size:28px;letter-spacing:-.03em}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:18px;position:relative;overflow:hidden}
+.kpi .l{font-size:13px;font-weight:700;color:var(--muted)}
+.kpi .n{font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:4px}
+.kpi .n small{font-size:14px;color:var(--muted);font-weight:700;margin-left:3px}
+.kpi .dot{position:absolute;right:-18px;top:-18px;width:80px;height:80px;border-radius:50%;opacity:.14}
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:12px}
+.chart{padding:18px 18px 14px}
+.chart h3{margin:0 0 2px;font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.bars7{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:18px}
+.bars7 .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars7 .b{width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--brand),#5cc6b9);min-height:3px;position:relative;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.bars7 .b.today{background:linear-gradient(180deg,var(--accent),#7d98f3)}
+.bars7 .b span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800}
+.bars7 .d{font-size:11px;color:var(--muted);font-weight:600}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:6px}
+.hours i{aspect-ratio:1;border-radius:4px;background:var(--brand)}
+.hrs-l{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px}
+.dept{display:flex;flex-direction:column;gap:9px}
+.dept .r{display:grid;grid-template-columns:72px 1fr 30px;gap:8px;align-items:center;font-size:13px}
+.dept .r .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dept .r .tr{height:10px;background:#eef2f4;border-radius:99px;overflow:hidden}
+.dept .r .tr i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.dept .r .v{text-align:right;font-weight:800}
+.gauge{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.search{display:flex;gap:10px;margin:22px 0 12px;padding:10px;align-items:center}
+.search input{border:0;background:transparent;font-size:18px;box-shadow:none}
+.search svg{flex:none;margin-left:8px;color:var(--muted)}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.ph{overflow:hidden;cursor:zoom-in;transition:transform .2s,box-shadow .2s}
+.ph:hover{transform:translateY(-3px);box-shadow:0 18px 40px -16px rgba(15,40,50,.3)}
+.ph .im{aspect-ratio:4/3;background:#e6eef0 center/cover no-repeat}
+.ph .tx{padding:12px 14px}
+.ph .nm{font-weight:800;font-size:16px}
+.ph .nm mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
+.ph .sm{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph{position:relative}
+.ph .x{position:absolute;top:8px;right:8px;z-index:2;appearance:none;border:0;background:rgba(220,38,38,.92);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
+.ph .x:hover{background:#b91c1c}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+/* lightbox */
+.lb{position:fixed;inset:0;background:#080f13;z-index:50;display:none;flex-direction:column}
+.lb.on{display:flex}
+.lb .top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;color:#fff;gap:10px}
+.lb .top .who b{font-size:18px}.lb .top .who div{font-size:13px;opacity:.7}
+.lb .stage{flex:1;overflow:hidden;position:relative;touch-action:none;cursor:grab}
+.lb .stage.drag{cursor:grabbing}
+.lb .stage img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.lb .tools{display:flex;justify-content:center;gap:8px;padding:14px;flex-wrap:wrap}
+.lb button,.lb a.tb{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
+.lb button:hover,.lb a.tb:hover{background:rgba(255,255,255,.22)}
+.lb .zl{color:#fff;min-width:64px;text-align:center;align-self:center;font-weight:800}
+.lb .nav-b{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:46px;height:46px;border-radius:50%;padding:0;font-size:22px}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media (max-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.ph .tx{padding:10px}.kpi .n{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a class="logo" href="./"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></i>HUONS PHOTO <span class="muted" style="font-weight:600;font-size:14px">· ADMIN</span></a>
+    <span id="navR"><a class="pill" href="./">업로드 화면</a></span>
+  </nav>
+
+  <div class="card login" id="login">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+    <h2>접근할 수 없어요</h2>
+    <p class="muted" style="margin:0">관리자 전용 링크로 접속해 주세요.</p>
+  </div>
+
+  <div id="app">
+    <div class="head">
+      <div><div class="muted" style="font-size:14px;font-weight:700">대시보드</div><h1>사진 제출 현황</h1></div>
+      <button class="btn ghost" id="refresh" style="padding:10px 14px;font-size:14px">↻ 새로고침</button>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi"><div class="dot" style="background:var(--brand)"></div><div class="l">누적 사진</div><div class="n"><span id="kTotal">0</span><small>장</small></div></div>
+      <div class="card kpi"><div class="dot" style="background:var(--accent)"></div><div class="l">참여한 조</div><div class="n"><span id="kPeople">0</span><small>개 조</small></div></div>
+      <div class="card kpi"><div class="dot" style="background:var(--warm)"></div><div class="l">오늘 제출</div><div class="n"><span id="kToday">0</span><small>장</small></div></div>
+      <div class="card kpi"><div class="dot" style="background:#a855f7"></div><div class="l">사용 용량</div><div class="n"><span id="kSize">0</span><small id="kUnit">MB</small></div></div>
+    </div>
+
+    <div class="charts">
+      <div class="card chart">
+        <h3>최근 7일 제출 추이</h3><div class="sub">일별 업로드 수 · 파란 막대 = 오늘</div>
+        <div class="bars7" id="bars7"></div>
+        <h3 style="margin-top:18px">시간대별 분포</h3><div class="sub" style="margin-bottom:4px">진할수록 많이 올라온 시간 (KST)</div>
+        <div class="hours" id="hours"></div><div class="hrs-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>
+      </div>
+      <div class="card chart">
+        <h3>조별 TOP 6</h3><div class="sub">조별 제출 사진 수</div>
+        <div class="dept" id="dept"></div>
+        <div class="gauge">
+          <svg width="74" height="74" viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#eef2f4" stroke-width="6"/><circle id="gArc" cx="21" cy="21" r="16" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 100.5" transform="rotate(-90 21 21)" style="transition:stroke-dasharray .8s"/><text id="gTxt" x="21" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">0%</text></svg>
+          <div><b>저장공간 사용률</b><div class="muted" style="font-size:13px" id="gSub">무료 1GB 기준</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card search">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" placeholder="조명으로 검색 (예: 1조)" autocomplete="off">
+    </div>
+    <div class="meta"><span id="cnt"></span><span>사진을 누르면 확대</span></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <footer>© HUONS · 관리자 전용</footer>
+</div>
+
+<div class="lb" id="lb">
+  <div class="top"><div class="who"><b id="lbName"></b><div id="lbSub"></div></div><button id="lbX" aria-label="닫기">✕ 닫기</button></div>
+  <div class="stage" id="stage">
+    <button class="nav-b" id="prev" style="left:12px" aria-label="이전">‹</button>
+    <img id="lbImg" alt="">
+    <button class="nav-b" id="next" style="right:12px" aria-label="다음">›</button>
+  </div>
+  <div class="tools">
+    <button id="zOut">－</button><span class="zl" id="zl">100%</span><button id="zIn">＋</button>
+    <button id="zFit">화면 맞춤</button><button id="z1">원본 100%</button>
+    <a class="tb" id="dl" target="_blank" rel="noopener">⬇ 원본 열기</a>
+    <button id="lbDel" style="background:rgba(220,38,38,.85);border-color:rgba(220,38,38,.9)">🗑 삭제</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const C=window.HP_CONFIG, sb=supabase.createClient(C.url,C.key), $=id=>document.getElementById(id);
+let PW=null, items=[];
+try{PW=sessionStorage.getItem('hp_pw')}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+const urlOf=p=>sb.storage.from(C.bucket).getPublicUrl(p).data.publicUrl;
+const fmt=d=>new Date(d).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+async function tryLogin(pw){
+  const {data,error}=await sb.rpc('hp_admin_login',{p_pw:pw});
+  if(error||!data) return false;
+  PW=pw;try{sessionStorage.setItem('hp_pw',pw)}catch(e){}
+  $('login').style.display='none';$('app').style.display='block';
+  $('navR').innerHTML='<a class="pill" href="./">업로드 화면</a>';
+  loadAll();return true;
+}
+(async()=>{
+  const m=location.hash.match(/k=([^&]+)/);
+  if(m){PW=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname)}
+  if(PW && await tryLogin(PW)) return;
+  try{sessionStorage.removeItem('hp_pw')}catch(e){}
+})();
+
+function countUp(el,to,dec=0){const s=performance.now();const f=n=>{const p=Math.min(1,(n-s)/700),v=to*(1-Math.pow(1-p,3));el.textContent=dec?v.toFixed(dec):Math.round(v).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const PAL=['#0e9b8b','#2f5bea','#f59e0b','#a855f7','#ef4444','#64748b'];
+
+async function loadStats(){
+  const {data:s,error}=await sb.rpc('hp_admin_stats',{p_pw:PW});
+  if(error) return toast('통계 불러오기 실패');
+  countUp($('kTotal'),s.total);countUp($('kPeople'),s.people);countUp($('kToday'),s.today);
+  const mb=s.bytes/1048576; if(mb>=1024){$('kUnit').textContent='GB';countUp($('kSize'),mb/1024,2)}else{$('kUnit').textContent='MB';countUp($('kSize'),mb,1)}
+  const mx=Math.max(1,...s.daily.map(d=>d.cnt));
+  $('bars7').innerHTML=s.daily.map((d,i)=>`<div class="c"><div class="b ${i===s.daily.length-1?'today':''}" style="height:0" data-h="${d.cnt/mx*100}"><span>${d.cnt}</span></div><div class="d">${d.day}</div></div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('.bars7 .b').forEach(b=>b.style.height=Math.max(2,b.dataset.h*0.78)+'%'));
+  const hm=Math.max(1,...s.hours.map(h=>h.cnt));
+  $('hours').innerHTML=s.hours.map(h=>`<i title="${h.hr}시 · ${h.cnt}장" style="opacity:${h.cnt?0.18+0.82*h.cnt/hm:0.07}"></i>`).join('');
+  const dm=Math.max(1,...s.depts.map(d=>d.cnt));
+  $('dept').innerHTML=s.depts.length?s.depts.map((d,i)=>`<div class="r"><span class="t" title="${esc(d.dept)}">${esc(d.dept)}</span><span class="tr"><i style="width:0;background:${PAL[i]}" data-w="${d.cnt/dm*100}"></i></span><span class="v">${d.cnt}</span></div>`).join(''):'<div class="muted" style="font-size:14px">아직 데이터가 없어요</div>';
+  requestAnimationFrame(()=>document.querySelectorAll('.dept i').forEach(b=>b.style.width=b.dataset.w+'%'));
+  const pct=Math.min(100,s.bytes/1073741824*100);
+  $('gArc').setAttribute('stroke-dasharray',`${pct/100*100.5} 100.5`);$('gTxt').textContent=(pct<1&&pct>0?pct.toFixed(1):Math.round(pct))+'%';
+  $('gSub').textContent=`${mb.toFixed(1)}MB / 1,024MB (무료 1GB 기준)`;
+}
+
+let qT;
+async function search(){
+  const q=$('q').value.trim();
+  const {data,error}=await sb.rpc('hp_admin_search',{p_pw:PW,p_q:q});
+  if(error) return toast('검색 실패');
+  items=data;
+  $('cnt').innerHTML=q?`<b style="color:var(--ink)">"${esc(q)}"</b> 검색 결과 ${data.length}장`:`전체 ${data.length}장 (최신순)`;
+  const hl=s=>{s=esc(s);if(!q)return s;const e=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(e,'gi'),m=>`<mark>${m}</mark>`)};
+  $('grid').innerHTML=data.length?data.map((p,i)=>`<div class="card ph" data-i="${i}" tabindex="0"><button class="x" data-del="${i}" aria-label="삭제">🗑 삭제</button><div class="im" style="background-image:url('${urlOf(p.file_path)}')"></div><div class="tx"><div class="nm">${hl(p.name)}</div><div class="sm">${p.dept?hl(p.dept)+' · ':''}${fmt(p.created_at)}</div>${p.memo?`<div class="sm">💬 ${esc(p.memo)}</div>`:''}</div></div>`).join('')
+    :`<div class="empty" style="grid-column:1/-1"><div style="font-size:40px">🔍</div><b>${q?'찾는 조가 없어요':'아직 올라온 사진이 없어요'}</b></div>`;
+}
+$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(search,250)});
+$('grid').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();delPhoto(+d.dataset.del);return}const c=e.target.closest('.ph');if(c)openLb(+c.dataset.i)});
+async function delPhoto(i){
+  const p=items[i];if(!p)return;
+  if(!confirm(`"${p.name}" 사진을 삭제할까요? 되돌릴 수 없어요.`))return false;
+  const {data,error}=await sb.rpc('hp_admin_delete',{p_pw:PW,p_id:p.id});
+  if(error){toast('삭제 실패');return false}
+  if(data) await sb.storage.from(C.bucket).remove([data]);
+  toast('삭제했어요');loadAll();return true;
+}
+$('grid').addEventListener('keydown',e=>{const c=e.target.closest('.ph');if(c&&e.key==='Enter')openLb(+c.dataset.i)});
+function loadAll(){loadStats();search()}
+$('refresh').onclick=loadAll;
+
+// ===== Lightbox with zoom & pan =====
+const lb=$('lb'),stage=$('stage'),img=$('lbImg');
+let cur=0,z=1,fit=1,tx=0,ty=0;
+function apply(){img.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;$('zl').textContent=Math.round(z*100)+'%'}
+function center(){const r=stage.getBoundingClientRect();tx=-img.naturalWidth*z/2;ty=-img.naturalHeight*z/2;apply()}
+function doFit(){const r=stage.getBoundingClientRect();fit=Math.min((r.width-24)/img.naturalWidth,(r.height-24)/img.naturalHeight,1)||1;z=fit;center()}
+function zoomAt(nz,cx,cy){ // cx,cy relative to stage center
+  nz=Math.max(fit*0.5,Math.min(8,nz));const k=nz/z;tx=cx-(cx-tx)*k;ty=cy-(cy-ty)*k;z=nz;apply()}
+function openLb(i){
+  cur=(i+items.length)%items.length;const p=items[cur];
+  $('lbName').textContent=p.name;$('lbSub').textContent=[p.dept,fmt(p.created_at),p.memo].filter(Boolean).join(' · ');
+  const u=urlOf(p.file_path);$('dl').href=u;img.style.opacity=0;img.onload=()=>{doFit();img.style.opacity=1};img.src=u;
+  lb.classList.add('on');document.body.style.overflow='hidden';
+  $('prev').style.display=$('next').style.display=items.length>1?'block':'none';
+}
+function closeLb(){lb.classList.remove('on');document.body.style.overflow=''}
+$('lbX').onclick=closeLb;$('lbDel').onclick=async()=>{if(await delPhoto(cur))closeLb()};$('prev').onclick=e=>{e.stopPropagation();openLb(cur-1)};$('next').onclick=e=>{e.stopPropagation();openLb(cur+1)};
+$('zIn').onclick=()=>zoomAt(z*1.4,0,0);$('zOut').onclick=()=>zoomAt(z/1.4,0,0);$('zFit').onclick=doFit;$('z1').onclick=()=>{z=1;center()};
+document.addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;
+  if(e.key==='Escape')closeLb();else if(e.key==='ArrowLeft')openLb(cur-1);else if(e.key==='ArrowRight')openLb(cur+1);
+  else if(e.key==='+'||e.key==='=')zoomAt(z*1.4,0,0);else if(e.key==='-')zoomAt(z/1.4,0,0);else if(e.key==='0')doFit()});
+const rel=(x,y)=>{const r=stage.getBoundingClientRect();return[x-r.left-r.width/2,y-r.top-r.height/2]};
+stage.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=rel(e.clientX,e.clientY);zoomAt(z*(e.deltaY<0?1.15:1/1.15),cx,cy)},{passive:false});
+stage.addEventListener('dblclick',e=>{if(e.target.tagName==='BUTTON')return;const[cx,cy]=rel(e.clientX,e.clientY);z>fit*1.05?doFit():zoomAt(Math.max(fit*2.5,1),cx,cy)});
+const pts=new Map();let pinch=null,last=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);stage.classList.add('drag');
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z}}else last=[e.clientX,e.clientY]});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch){const[a,b]=[...pts.values()];const[cx,cy]=rel((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,cx,cy)}
+  else if(last){tx+=e.clientX-last[0];ty+=e.clientY-last[1];last=[e.clientX,e.clientY];apply()}});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===1){last=[...pts.values()][0]}else{last=null;stage.classList.remove('drag')}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+addEventListener('resize',()=>{if(lb.classList.contains('on'))doFit()});
+</script>
+</body>
+</html>

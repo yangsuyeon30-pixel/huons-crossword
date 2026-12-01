@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>휴온스 포토 업로드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="common.css">
+<style>
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;padding:24px 0 10px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.15;letter-spacing:-.03em;margin:10px 0 14px}
+.hero h1 b{background:linear-gradient(135deg,var(--brand),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--brand-d);background:var(--brand-l);padding:6px 12px;border-radius:999px}
+.hero p{font-size:17px;line-height:1.6;color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.stat{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.stat .n{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.stat .l{font-size:13px;color:var(--muted);font-weight:600}
+.stat.a .n{color:var(--brand-d)}.stat.b .n{color:var(--accent)}.stat.c .n{color:var(--warm)}
+/* infographic flow */
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:34px 0 26px;position:relative}
+.step{padding:20px;position:relative}
+.step .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:12px}
+.step:nth-child(1) .ic{background:#d5f2ed;color:var(--brand-d)}
+.step:nth-child(2) .ic{background:#e0e8ff;color:var(--accent)}
+.step:nth-child(3) .ic{background:#fdefd3;color:#b45309}
+.step .no{position:absolute;top:16px;right:18px;font-size:42px;font-weight:900;color:#eef2f4;letter-spacing:-.04em}
+.step h3{margin:0 0 4px;font-size:17px}.step p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+.step:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:10px;height:10px;border-top:3px solid #cbd5e1;border-right:3px solid #cbd5e1;transform:translateY(-50%) rotate(45deg);z-index:2}
+/* form */
+.form{padding:26px}
+.drop{border:2px dashed #b8d8d2;border-radius:16px;background:linear-gradient(180deg,#f7fcfb,#eef8f6);min-height:240px;display:grid;place-items:center;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:.2s}
+.drop.over{border-color:var(--brand);background:#e3f6f2}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b1a1f}
+.drop .ph svg{color:var(--brand)}
+.drop .ph b{display:block;font-size:17px;margin:8px 0 4px}
+.drop .ph span{font-size:13px;color:var(--muted)}
+.drop .chg{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:6px 10px;border-radius:999px;z-index:2}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.field{margin-top:16px}
+.req{color:var(--bad)}
+.bar{height:8px;background:#e8eef0;border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--accent));transition:width .2s}
+.done{display:none;text-align:center;padding:40px 20px}
+.done .ok{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:var(--brand-l);display:grid;place-items:center;color:var(--brand-d);animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.4);opacity:0}80%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tips span{font-size:12px;font-weight:600;color:var(--muted);background:#f1f5f9;padding:6px 10px;border-radius:999px}
+.mine{margin:30px 0 0;padding:22px;display:none}
+.mine h2{margin:0 0 4px;font-size:19px}.mine .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mi{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.mi .im{aspect-ratio:4/3;background:#e6eef0 center/cover no-repeat}
+.mi .tx{padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
+.mi .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.del{appearance:none;border:1px solid #fecaca;background:#fef2f2;color:var(--bad);font:inherit;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;flex:none}
+.del:hover{background:#fee2e2}
+.gal{margin:30px 0 0;padding:22px}
+.gal .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.gal h2{margin:0;font-size:19px}.gal .sub{font-size:13px;color:var(--muted)}
+.gal input{max-width:220px;padding:9px 12px;font-size:14px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gi{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in;transition:transform .15s}
+.gi:hover{transform:translateY(-2px)}
+.gi .im{aspect-ratio:4/3;background:#e6eef0 center/cover no-repeat}
+.gi .tx{padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.gi .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gi .tx span{color:var(--muted);flex:none}
+.gempty{text-align:center;color:var(--muted);padding:30px 0;grid-column:1/-1}
+.view{position:fixed;inset:0;background:#080f13;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.view.on{display:flex}
+.view img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:8px;touch-action:pinch-zoom}
+.view .cap{color:#fff;margin-top:12px;font-weight:700;text-align:center}
+.view button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.view .vx{top:14px;right:14px;padding:9px 14px}
+.view .vp,.view .vn{top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;font-size:22px}
+.view .vp{left:12px}.view .vn{right:12px}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .step:not(:last-child)::after{right:50%;top:auto;bottom:-12px;transform:translateX(50%) rotate(135deg)}
+  .row{grid-template-columns:1fr}
+  .ggrid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .gal{padding:16px}.gal input{max-width:none}.gal .hd>div{width:100%}
+  .gi .tx{flex-direction:column;gap:2px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a class="logo" href="./"><i>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </i>HUONS PHOTO</a>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <span class="tag">📸 사진 제출 창구</span>
+      <h1>사진 한 장,<br><b>조명과 함께</b> 올려주세요</h1>
+      <p>올린 사진은 아래 갤러리에서 모두 함께 볼 수 있어요. 누르면 크게 보여요.</p>
+      <div class="stats">
+        <div class="stat a"><div class="n" id="sTotal">–</div><div class="l">누적 사진</div></div>
+        <div class="stat b"><div class="n" id="sToday">–</div><div class="l">최근 24시간</div></div>
+        <div class="stat c"><div class="n">10<small style="font-size:16px">MB</small></div><div class="l">최대 용량</div></div>
+      </div>
+    </div>
+
+    <div class="card form" id="formCard">
+      <form id="f">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="사진 선택">
+          <div class="ph" id="ph">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <b>사진을 끌어오거나 눌러서 선택</b>
+            <span>JPG · PNG · WEBP · GIF · HEIC</span>
+          </div>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div class="field"><label for="name">조명 <span class="req">*</span></label><input id="name" maxlength="40" placeholder="예) 1조" required autocomplete="off"></div>
+        <div class="bar" id="bar"><i id="barI"></i></div>
+        <button class="btn" id="go" type="submit" style="width:100%;margin-top:18px" disabled>사진 올리기</button>
+        <div class="tips"><span>👀 모두 함께 보기</span><span>⚡ 큰 사진은 자동 최적화</span><span>📱 모바일 촬영 OK</span></div>
+      </form>
+      <div class="done" id="done">
+        <div class="ok"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <h2 style="margin:0 0 6px">업로드 완료!</h2>
+        <p class="muted" id="doneMsg" style="margin:0 0 20px"></p>
+        <button class="btn ghost" id="again">한 장 더 올리기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mine" id="mine">
+    <h2>내가 올린 사진</h2>
+    <div class="sub">이 기기에서 올린 사진만 보여요. 잘못 올렸으면 삭제하세요.</div>
+    <div class="mgrid" id="mgrid"></div>
+  </section>
+
+  <section class="card gal">
+    <div class="hd">
+      <div><h2>모두의 사진</h2><div class="sub" id="gcnt">불러오는 중…</div></div>
+      <input id="gq" placeholder="조명으로 찾기 (예: 1조)" autocomplete="off">
+    </div>
+    <div class="ggrid" id="ggrid"></div>
+  </section>
+
+  <section class="flow">
+    <div class="card step"><div class="no">01</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><h3>사진 고르기</h3><p>갤러리에서 고르거나 바로 촬영해요.</p></div>
+    <div class="card step"><div class="no">02</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>조명 적기</h3><p>관리자가 조명으로 찾아요. 정확히!</p></div>
+    <div class="card step"><div class="no">03</div><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></div><h3>함께 보기</h3><p>갤러리에서 다른 조 사진도 크게 봐요.</p></div>
+  </section>
+
+  <footer>© HUONS · 사진은 안전하게 보관됩니다</footer>
+</div>
+<div class="toast" id="toast"></div>
+<div class="view" id="view" role="dialog" aria-label="사진 크게 보기">
+  <button class="vx" id="vx">✕ 닫기</button>
+  <button class="vp" id="vp" aria-label="이전">‹</button>
+  <img id="vimg" alt="">
+  <button class="vn" id="vn" aria-label="다음">›</button>
+  <div class="cap" id="vcap"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const C = window.HP_CONFIG;
+const sb = supabase.createClient(C.url, C.key);
+const $ = id => document.getElementById(id);
+let picked = null;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+function countUp(el,to){const s=performance.now();const f=n=>{const p=Math.min(1,(n-s)/700);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+async function loadStats(){
+  const {data,error}=await sb.rpc('hp_public_stats');
+  if(error||!data) return;
+  countUp($('sTotal'),data.total); countUp($('sToday'),data.today);
+}
+loadStats();
+
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function loadMine(){try{return JSON.parse(localStorage.getItem('hp_mine')||'[]')}catch(e){return[]}}
+function saveMine(a){try{localStorage.setItem('hp_mine',JSON.stringify(a))}catch(e){}}
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderMine(){
+  const a=loadMine();$('mine').style.display=a.length?'block':'none';
+  $('mgrid').innerHTML=a.map(m=>`<div class="mi"><div class="im" style="background-image:url('${sb.storage.from(C.bucket).getPublicUrl(m.path).data.publicUrl}')"></div><div class="tx"><b>${escH(m.name)}</b><button class="del" data-id="${m.id}">삭제</button></div></div>`).join('');
+}
+$('mgrid').addEventListener('click',async e=>{
+  const b=e.target.closest('.del');if(!b)return;
+  const m=loadMine().find(x=>x.id===b.dataset.id);if(!m)return;
+  if(!confirm('이 사진을 삭제할까요? 되돌릴 수 없어요.'))return;
+  b.disabled=true;b.textContent='삭제 중…';
+  const {data,error}=await sb.rpc('hp_delete_own',{p_id:m.id,p_token:m.token});
+  if(error){toast('삭제 실패: '+error.message);b.disabled=false;b.textContent='삭제';return}
+  if(data) await sb.storage.from(C.bucket).remove([data]);
+  saveMine(loadMine().filter(x=>x.id!==m.id));renderMine();loadStats();loadGallery();toast('삭제했어요');
+});
+renderMine();
+
+let gall=[],gshow=[],gcur=0;
+const pub=p=>sb.storage.from(C.bucket).getPublicUrl(p).data.publicUrl;
+const gfmt=d=>new Date(d).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+async function loadGallery(){
+  const {data,error}=await sb.rpc('hp_public_list');
+  if(error){$('gcnt').textContent='사진을 불러오지 못했어요';return}
+  gall=data||[];renderGallery();
+}
+function renderGallery(){
+  const q=$('gq').value.trim();
+  gshow=q?gall.filter(p=>p.name.includes(q)):gall;
+  $('gcnt').textContent=q?`"${q}" ${gshow.length}장`:`전체 ${gall.length}장 · 최신순`;
+  $('ggrid').innerHTML=gshow.length?gshow.map((p,i)=>`<div class="gi" data-i="${i}" tabindex="0"><div class="im" style="background-image:url('${pub(p.file_path)}')"></div><div class="tx"><b>${escH(p.name)}</b><span>${gfmt(p.created_at)}</span></div></div>`).join('')
+    :`<div class="gempty">${q?'찾는 조의 사진이 없어요':'아직 올라온 사진이 없어요. 첫 사진을 올려주세요!'}</div>`;
+}
+function openView(i){if(!gshow.length)return;gcur=(i+gshow.length)%gshow.length;const p=gshow[gcur];$('vimg').src=pub(p.file_path);$('vcap').textContent=`${p.name} · ${gfmt(p.created_at)}`;$('vp').style.display=$('vn').style.display=gshow.length>1?'block':'none';$('view').classList.add('on');document.body.style.overflow='hidden'}
+function closeView(){$('view').classList.remove('on');document.body.style.overflow=''}
+$('ggrid').addEventListener('click',e=>{const c=e.target.closest('.gi');if(c)openView(+c.dataset.i)});
+$('ggrid').addEventListener('keydown',e=>{const c=e.target.closest('.gi');if(c&&e.key==='Enter')openView(+c.dataset.i)});
+$('gq').addEventListener('input',renderGallery);
+$('vx').onclick=closeView;$('vp').onclick=()=>openView(gcur-1);$('vn').onclick=()=>openView(gcur+1);
+$('view').addEventListener('click',e=>{if(e.target.id==='view')closeView()});
+document.addEventListener('keydown',e=>{if(!$('view').classList.contains('on'))return;if(e.key==='Escape')closeView();else if(e.key==='ArrowLeft')openView(gcur-1);else if(e.key==='ArrowRight')openView(gcur+1)});
+loadGallery();
+
+function validate(){ $('go').disabled = !(picked && $('name').value.trim()); }
+$('name').addEventListener('input',validate);
+
+const drop=$('drop'), fileIn=$('file');
+drop.addEventListener('click',()=>fileIn.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}});
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)pick(f)});
+fileIn.addEventListener('change',()=>{if(fileIn.files[0])pick(fileIn.files[0])});
+
+function pick(f){
+  if(!/^image\//.test(f.type) && !/\.heic$/i.test(f.name)){toast('이미지 파일만 올릴 수 있어요');return}
+  if(f.size>25*1024*1024){toast('사진이 너무 커요 (25MB 이하)');return}
+  picked=f;
+  drop.querySelectorAll('img,.chg').forEach(n=>n.remove());
+  const img=new Image(); img.src=URL.createObjectURL(f);
+  img.onerror=()=>{img.remove()}; // HEIC 미리보기 불가 브라우저
+  drop.appendChild(img);
+  const c=document.createElement('div');c.className='chg';c.textContent=f.name.length>24?f.name.slice(0,22)+'…':f.name;drop.appendChild(c);
+  validate();
+}
+
+// 큰 사진은 최대 2400px JPEG로 줄임. 실패하면 원본 업로드.
+async function optimize(f){
+  if(f.type==='image/gif') return {blob:f,ext:'gif',type:f.type};
+  try{
+    const bmp=await createImageBitmap(f);
+    const max=2400, sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    if(sc===1 && f.size<3*1024*1024 && /jpe?g|png|webp/.test(f.type)){
+      const ext=f.type.split('/')[1].replace('jpeg','jpg');return {blob:f,ext,type:f.type};
+    }
+    const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));
+    if(!blob) throw 0;
+    return {blob,ext:'jpg',type:'image/jpeg'};
+  }catch(e){
+    const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace('jpeg','jpg');
+    const ok=['jpg','png','webp','gif','heic'];
+    return {blob:f,ext:ok.includes(ext)?ext:'jpg',type:f.type||'image/heic'};
+  }
+}
+
+let fake;
+function progress(on){
+  $('bar').style.display=on?'block':'none';const i=$('barI');clearInterval(fake);
+  if(on){let p=8;i.style.width=p+'%';fake=setInterval(()=>{p=Math.min(92,p+Math.random()*9);i.style.width=p+'%'},250)}
+}
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('name').value.trim(); if(!picked||!name) return;
+  $('go').disabled=true;$('go').textContent='올리는 중…';progress(true);
+  try{
+    const o=await optimize(picked);
+    if(o.blob.size>10*1024*1024) throw new Error('최적화 후에도 10MB를 넘어요');
+    const id=crypto.randomUUID(), token=crypto.randomUUID()+crypto.randomUUID();
+    const path=id+'.'+o.ext;
+    const up=await sb.storage.from(C.bucket).upload(path,o.blob,{contentType:o.type,upsert:false});
+    if(up.error) throw up.error;
+    const ins=await sb.from('hp_photos').insert({id,name,file_path:path,size_bytes:o.blob.size,del_hash:await sha256(token)});
+    if(ins.error) throw ins.error;
+    saveMine([{id,token,path,name,at:Date.now()},...loadMine()]);renderMine();
+    $('barI').style.width='100%';
+    setTimeout(()=>{
+      progress(false);$('f').style.display='none';$('done').style.display='block';
+      $('doneMsg').textContent=`${name} 사진이 잘 전달됐어요.`;loadStats();loadGallery();
+    },300);
+  }catch(err){
+    progress(false);toast('업로드 실패: '+(err.message||err));
+    $('go').textContent='사진 올리기';validate();
+  }
+});
+$('again').addEventListener('click',()=>{
+  picked=null;fileIn.value='';drop.querySelectorAll('img,.chg').forEach(n=>n.remove());
+  $('done').style.display='none';$('f').style.display='block';$('go').textContent='사진 올리기';validate();
+});
+</script>
+</body>
+</html>
