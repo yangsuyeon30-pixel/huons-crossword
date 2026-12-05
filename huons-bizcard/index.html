@@ -31,6 +31,12 @@ textarea{resize:vertical;min-height:70px}
 #done{display:none;text-align:center}
 #done h2{font-family:'Jua';color:var(--blue);font-weight:400;font-size:26px;margin:10px 0}
 #done .card-wrap{margin:18px 0;text-align:left}
+#myCard{cursor:zoom-in}
+.tip{color:#99a;font-size:13px;margin:-6px 0 12px}
+#zoom{position:fixed;inset:0;background:#1d2733;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+#zoom .stage{flex:none;width:min(94vw,150vh)}
+@media (orientation:portrait){#zoom .stage{width:min(84vh,150vw);transform:rotate(90deg)}}
+#zoom .x{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px}
 </style>
 </head>
 <body>
@@ -78,10 +84,14 @@ textarea{resize:vertical;min-height:70px}
   <div id="done">
     <h2>명함 완성! 🎉</h2>
     <p style="color:#667;margin:0">제출되었어요. 화면에 내 명함이 나오면 소개해 주세요.</p>
-    <div id="myCard"></div>
+    <div id="myCard" title="눌러서 크게 보기"></div>
+    <p class="tip">명함을 누르면 크게 볼 수 있어요</p>
+    <button class="btn" id="zoomBtn">🔍 내 명함 크게 보기</button>
     <button class="btn ghost" id="again">수정해서 다시 제출하기</button>
   </div>
 </div>
+
+<div id="zoom" data-nofit><div class="stage" id="zoomStage"></div><button class="x" id="zoomClose">닫기 ✕</button></div>
 
 <script src="config.js"></script>
 <script>
@@ -123,6 +133,21 @@ $('submit').onclick = async () => {
     $('err').textContent = '제출에 실패했어요. 잠시 후 다시 눌러 주세요.';
   }finally{ $('submit').disabled = false; }
 };
+// 내 명함 크게 보기 (세로 화면이면 가로로 돌려서 꽉 차게)
+function openZoom(){
+  $('zoomStage').innerHTML = $('myCard').innerHTML; // 글씨 크기 조정값(--k)도 그대로 복사됨
+  $('zoom').style.display = 'flex';
+  if($('zoom').requestFullscreen) $('zoom').requestFullscreen().catch(()=>{});
+}
+function closeZoom(){
+  $('zoom').style.display = 'none';
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+$('myCard').onclick = openZoom;
+$('zoomBtn').onclick = openZoom;
+$('zoom').onclick = closeZoom;
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeZoom(); });
+document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement) $('zoom').style.display='none'; });
 $('again').onclick = () => { $('done').style.display='none'; $('formView').style.display='block'; window.scrollTo(0,0); };
 </script>
 </body>

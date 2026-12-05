@@ -45,7 +45,7 @@ function overflows(col){
 }
 function fitCard(root){
   (root||document).querySelectorAll('.card').forEach(card=>{
-    if(!card.clientWidth) return;
+    if(!card.clientWidth || card.closest('[data-nofit]')) return;
     card.querySelectorAll('.left,.right').forEach(col=>{
       const els=[...col.querySelectorAll('.fit')];
       els.forEach(e=>{ e._k=1; e.style.setProperty('--k',1); });
