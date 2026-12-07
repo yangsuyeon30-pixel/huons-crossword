@@ -12,6 +12,8 @@ input{font-size:18px;padding:12px 14px;border:1.5px solid var(--line);border-rad
 input:focus{border-color:var(--blue)}
 .b{padding:12px 18px;font-size:17px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-family:'Jua';white-space:nowrap}
 .b.gray{background:#8a97a8}
+.b.red{background:#d33}
+.b:disabled{opacity:.5}
 .bar{display:flex;gap:10px;margin-bottom:12px}
 .meta{color:#667;font-size:14px;margin-bottom:10px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
@@ -36,6 +38,7 @@ input:focus{border-color:var(--blue)}
     <input id="q" placeholder="이름 검색 (비우면 전체)" autocomplete="off">
     <button class="b" id="searchBtn">검색</button>
     <button class="b gray" id="allBtn">전체</button>
+    <button class="b red" id="wipeBtn">전체 삭제</button>
   </div>
   <div class="meta" id="meta"></div>
   <div class="list" id="list"></div>
@@ -91,6 +94,24 @@ $('list').onclick = async e=>{
     if(!confirm('이 명함을 삭제할까요?')) return;
     await rpc('bc_delete',{p_pw:PW,p_id:+d.dataset.id}); search($('q').value.trim()); return; }
   const it = e.target.closest('.item'); if(it) open(+it.dataset.i);
+};
+// 모든 명함 삭제 (두 번 확인)
+$('wipeBtn').onclick = async ()=>{
+  let all;
+  try{ all = await rpc('bc_search',{p_pw:PW,p_q:''}); }catch(e){ alert('목록을 불러오지 못했어요.'); return; }
+  if(!all.length){ alert('삭제할 명함이 없어요.'); return; }
+  if(!confirm(`명함 ${all.length}장을 모두 삭제할까요?\n삭제하면 되돌릴 수 없어요.`)) return;
+  if(prompt('정말 삭제하려면 "전체삭제"를 입력하세요.')!=='전체삭제') return;
+  $('wipeBtn').disabled = true;
+  let fail = 0;
+  for(let i=0;i<all.length;i++){
+    $('meta').textContent = `삭제 중… ${i+1} / ${all.length}`;
+    try{ await rpc('bc_delete',{p_pw:PW,p_id:all[i].id}); }catch(e){ fail++; }
+  }
+  $('wipeBtn').disabled = false;
+  $('q').value='';
+  await search('').catch(()=>{});
+  alert(fail ? `${all.length-fail}장 삭제, ${fail}장 실패했어요. 다시 눌러 주세요.` : `명함 ${all.length}장을 모두 삭제했어요.`);
 };
 $('searchBtn').onclick = ()=>search($('q').value.trim());
 $('allBtn').onclick = ()=>{ $('q').value=''; search(''); };
