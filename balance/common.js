@@ -20,13 +20,35 @@ window.BQ = (() => {
     plaza: { x0: 4,  x1: 96, y0: 18, y1: 92 },
   };
 
-  const isLocal = new URLSearchParams(location.search).has('local');
-
-  function hash(s) {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0) / 4294967295;
+  // 무대는 항상 1600x900 (16:9). 화면 크기에 맞춰 통째로 줄이고 늘림 → 폰과 빔 화면 배치가 똑같음
+  const STAGE_W = 1600, STAGE_H = 900;
+  function fitStage(wrap, stage) {
+    const fit = () => {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      const sc = Math.min(w / STAGE_W, h / STAGE_H);
+      const x = (w - STAGE_W * sc) / 2, y = (h - STAGE_H * sc) / 2;
+      stage.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
+    };
+    fit();
+    addEventListener('resize', fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
   }
+
+  function summaryHtml(Q, results) {
+    let html = '<h2>📊 우리 동기들의 일하는 방식</h2>';
+    Q.forEach((q, i) => {
+      const r = (results || {})[i] || { a: 0, b: 0 };
+      const tot = r.a + r.b;
+      const pa = tot ? Math.round(r.a / tot * 100) : 50, pb = tot ? 100 - pa : 50;
+      const cls = r.a > r.b ? 'win-a' : r.b > r.a ? 'win-b' : '';
+      html += `<div class="srow ${cls}"><div class="no">${i + 1}</div><div class="la">${esc(q.a.sub)} ${esc(q.a.main)}</div>
+        <div class="bar"><div class="a" style="width:${pa}%">${tot ? `A ${r.a}명` : ''}</div><div class="b" style="width:${pb}%">${tot ? `${r.b}명 B` : ''}</div></div>
+        <div class="lb">${esc(q.b.sub)} ${esc(q.b.main)}</div></div>`;
+    });
+    return html;
+  }
+
+  const isLocal = new URLSearchParams(location.search).has('local');
 
   // 구역 안에 사람들을 격자로 배치 → { id: {x, y} } (%)
   function placeIn(zone, ids, fieldW, fieldH, out) {
@@ -42,8 +64,7 @@ window.BQ = (() => {
       const r = Math.floor(i / cols), c = i % cols;
       const inRow = r === rows - 1 ? n - r * cols : cols;
       const offset = (cols - inRow) * cw / 2; // 마지막 줄 가운데 정렬
-      const jx = (hash(id + 'x') - 0.5) * cw * 0.3, jy = (hash(id + 'y') - 0.5) * ch * 0.3;
-      out[id] = { x: zone.x0 + offset + (c + 0.5) * cw + jx, y: zone.y0 + (r + 0.5) * ch + jy };
+      out[id] = { x: zone.x0 + offset + (c + 0.5) * cw, y: zone.y0 + (r + 0.5) * ch };
     });
   }
 
@@ -51,7 +72,7 @@ window.BQ = (() => {
   function layout(players, mode, fieldW, fieldH, sideOf, plaza, zones) {
     const Z = Object.assign({}, ZONES, zones || {});
     const out = {};
-    const ids = players.map(p => p.id).sort((a, b) => (players.find(p => p.id === a).joined || 0) - (players.find(p => p.id === b).joined || 0) || a.localeCompare(b));
+    const ids = players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0) || a.id.localeCompare(b.id)).map(p => p.id);
     if (mode === 'plaza') { placeIn(plaza || ZONES.plaza, ids, fieldW, fieldH, out); return out; }
     const byId = Object.fromEntries(players.map(p => [p.id, p]));
     const g = { A: [], B: [], wait: [] };
@@ -109,7 +130,7 @@ window.BQ = (() => {
       h.onPlayers && h.onPlayers(list);
     };
     ch.on('presence', { event: 'sync' }, emitPlayers);
-    for (const ev of ['state', 'hello']) ch.on('broadcast', { event: ev }, m => h.onBroadcast && h.onBroadcast(ev, m.payload));
+    for (const ev of ['state', 'hello', 'reset']) ch.on('broadcast', { event: ev }, m => h.onBroadcast && h.onBroadcast(ev, m.payload));
     ch.subscribe(status => {
       subscribed = status === 'SUBSCRIBED';
       h.onStatus && h.onStatus(status);
@@ -118,6 +139,7 @@ window.BQ = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden && subscribed && mine) ch.track(mine); });
     return {
       track(d) { mine = d; if (subscribed) ch.track(d); },
+      untrack() { mine = null; if (subscribed) ch.untrack(); },
       send(event, payload) { if (subscribed) ch.send({ type: 'broadcast', event, payload }); },
     };
   }
@@ -147,6 +169,7 @@ window.BQ = (() => {
     setTimeout(() => { h.onStatus && h.onStatus('SUBSCRIBED'); bc.postMessage({ t: 'who' }); }, 50);
     return {
       track(d) { mine = d; peers.set(key, { data: d, ts: Date.now() }); post(); emit(); },
+      untrack() { mine = null; peers.delete(key); bc.postMessage({ t: 'bye', key }); emit(); },
       send(event, payload) { bc.postMessage({ t: 'bc', event, payload }); },
     };
   }
@@ -155,5 +178,5 @@ window.BQ = (() => {
 
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  return { CHARS, ZONES, layout, renderAvatars, createRoom, esc, isLocal };
+  return { CHARS, ZONES, STAGE_W, STAGE_H, fitStage, summaryHtml, layout, renderAvatars, createRoom, esc, isLocal };
 })();

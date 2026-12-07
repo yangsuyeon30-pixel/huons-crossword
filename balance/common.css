@@ -10,6 +10,10 @@ body {
 }
 button { font-family: inherit; cursor: pointer; }
 
+/* ---------- 무대 (1600x900 고정, JS로 크기 맞춤) ---------- */
+.stage-wrap { position: relative; overflow: hidden; min-height: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+
 /* ---------- 필드 ---------- */
 .field {
   position: relative; overflow: hidden;
@@ -113,3 +117,29 @@ button { font-family: inherit; cursor: pointer; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
 .btn.dark { background: #111; color: #fff; box-shadow: 0 4px 0 #555; }
 .btn:disabled { opacity: .4; }
+
+/* ---------- 대기실 카드 / 최종 결과 (무대 안) ---------- */
+.lobby { position: absolute; left: 2%; top: 5%; bottom: 5%; width: 30%; z-index: 3;
+  background: #fff; border: 4px solid #111; box-shadow: 6px 6px 0 #111;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
+.field.lobbymode .lobby { display: flex; }
+.lobby h2 { font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.15; }
+.lobby .qr { width: 300px; aspect-ratio: 1; }
+.lobby .qr svg { width: 100%; height: 100%; }
+.lobby .url { font-weight: 800; font-size: 20px; word-break: break-all; }
+.lobby .n { font-size: 28px; font-weight: 900; }
+.lobby .n b { color: #ff5a2c; font-size: 48px; }
+.lobby .big-emoji { font-size: 120px; line-height: 1; }
+
+.summary { position: absolute; inset: 3% 2.5%; z-index: 8; background: #fff; border: 4px solid #111; box-shadow: 6px 6px 0 #111;
+  display: none; flex-direction: column; padding: 22px 30px; gap: 10px; overflow: hidden; }
+.field.endmode .summary { display: flex; }
+.summary h2 { font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 42px; text-align: center; margin-bottom: 6px; }
+.srow { display: grid; grid-template-columns: 44px 1fr 2fr 1fr; align-items: center; gap: 14px; font-size: 24px; font-weight: 800; padding: 6px 0; }
+.srow .no { background: #111; color: #fff; border-radius: 8px; text-align: center; padding: 2px 0; }
+.srow .la { text-align: right; }
+.bar { height: 46px; display: flex; border: 3px solid #111; border-radius: 8px; overflow: hidden; font-weight: 900; color: #111; font-size: 20px; }
+.bar div { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; }
+.bar .a { background: #36d6e7; }
+.bar .b { background: #ff8a65; justify-content: flex-end; }
+.srow.win-a .la, .srow.win-b .lb { color: #e8590c; }
