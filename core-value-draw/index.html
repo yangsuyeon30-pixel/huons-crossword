@@ -162,7 +162,7 @@ function paintTally(){
     return `<div class="row" style="--c:${v.c}"><b><i></i>${v.k}</b><div class="teams">${ts.length?ts.map(t=>`<span class="tg">${t}조</span>`).join(''):'<span class="none">아직 없음</span>'}</div></div>`;
   }).join('');
   const left=result.filter(r=>r===null).length;
-  status.textContent=busy?'추첨 중…':left===TEAMS?'조 카드를 눌러 가치를 고르거나, 전체 추첨을 시작하세요.':left?`${TEAMS-left}개 조 완료, ${left}개 조 남음`:`${TEAMS}개 조 추첨이 모두 끝났습니다.`;
+  status.textContent=busy?'추첨 중…':left===TEAMS?'조 카드를 눌러 가치를 고르거나, 전체 추첨을 시작하세요.':left?`${TEAMS-left}개 조 완료, ${left}개 조 남음`:`${TEAMS}개 조 가치 선정이 모두 끝났습니다.`;
   btnAll.disabled=busy||left===0;
   btnReset.disabled=busy;
   even.disabled=busy||left<TEAMS;
