@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>밸런스 게임 · 진행자 화면</title>
-<link rel="stylesheet" href="common.css">
+<title>회사생활 & 업무스타일 밸런스 게임 · 진행자 화면</title>
+<link rel="stylesheet" href="common.css?v=20261207e">
 <style>
   body { overflow: hidden; }
   .wrap { height: 100vh; display: flex; flex-direction: column; padding: 14px 18px 12px; gap: 10px; }
@@ -17,6 +17,8 @@
   header .join b { color: #111; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #aaa; margin-right: 6px; vertical-align: middle; }
   .dot.on { background: #22c55e; }
+  .conn { font-size: 13px; font-weight: 800; color: #888; }
+  .conn.bad { color: #e03131; }
 
   .stage-wrap { flex: 1; }
 
@@ -26,6 +28,13 @@
   .controls .primary { background: #ffd43b; font-size: 20px; padding: .5em 1.6em; }
   .controls .tog.on { background: #111; color: #fff; }
   .hint { color: #888; font-size: 13px; margin-right: auto; }
+  .controls { flex-wrap: wrap; }
+  .jump { display: flex; align-items: center; gap: 5px; }
+  .jump .jl { font-size: 13px; font-weight: 800; color: #555; margin-right: 2px; }
+  .jump button { width: 36px; height: 36px; border: 3px solid #111; border-radius: 9px; background: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 #111; position: relative; }
+  .jump button.done { background: #e7f5ff; }
+  .jump button.cur { background: #111; color: #fff; }
+  .jump button:active { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
   .burst { position: absolute; z-index: 20; font-size: 40px; pointer-events: none; animation: burst 1.6s ease-out forwards; }
   @keyframes burst { from { transform: translate(0,0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(var(--r)); opacity: 0; } }
 </style>
@@ -34,9 +43,10 @@
 <div class="wrap">
   <header>
     <span class="qno" id="qno">대기실</span>
-    <h1>일하는 방식 밸런스 게임</h1>
+    <h1>회사생활 &amp; 업무스타일 밸런스 게임</h1>
     <span class="spacer"></span>
     <span class="join" id="joinSmall"></span>
+    <span class="conn" id="conn">연결 중…</span>
     <span class="people"><span class="dot" id="dot"></span><span id="people">0</span>명 입장</span>
   </header>
 
@@ -55,7 +65,9 @@
   </div></div>
 
   <div class="controls">
-    <span class="hint">스페이스/→ : 다음 · ← : 이전</span>
+    <span class="jump" id="jump"><span class="jl">문제 바로가기</span></span>
+    <span class="hint">스페이스/→ 다음 · ← 이전</span>
+    <button class="btn tog" id="bgmBtn">🎵 음악</button>
     <button class="btn tog" id="blindBtn" title="공개 전까지 누가 어디 섰는지 숨김">🙈 블라인드</button>
     <button class="btn" id="qrBtn">📱 QR</button>
     <button class="btn" id="resetBtn" title="참가자는 그대로, 문제와 결과만 처음으로">↺ 처음부터</button>
@@ -65,10 +77,11 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="common.js"></script>
-<script src="questions.js"></script>
+<script src="bgm.js?v=20261207e"></script>
+<script src="common.js?v=20261207e"></script>
+<script src="questions.js?v=20261207e"></script>
 <script>
 const Q = window.BQ_QUESTIONS;
 const $ = id => document.getElementById(id);
@@ -76,6 +89,7 @@ const field = $('field');
 const SAVE = 'bq_host_v1';
 
 let S = Object.assign({ qi: 0, phase: 'lobby', blind: false, results: {}, epoch: Date.now() }, JSON.parse(localStorage.getItem(SAVE) || '{}'));
+localStorage.setItem(SAVE, JSON.stringify(S)); // 초기화 번호를 바로 저장 → 새로고침해도 안 바뀜
 let players = [];
 let showQr = false;
 
@@ -90,7 +104,12 @@ try {
 BQ.fitStage($('wrap'), field);
 
 const room = BQ.createRoom('host', {
-  onStatus: s => { $('dot').classList.toggle('on', s === 'SUBSCRIBED'); if (s === 'SUBSCRIBED') broadcast(); },
+  onStatus: (s, e) => {
+    $('dot').classList.toggle('on', s === 'SUBSCRIBED');
+    $('conn').textContent = s === 'SUBSCRIBED' ? '' : s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? '⚠️ 연결 오류 (' + (e && e.message ? e.message.slice(0, 60) : s) + ')' : '연결 중…';
+    $('conn').classList.toggle('bad', s === 'CHANNEL_ERROR' || s === 'TIMED_OUT');
+    if (s === 'SUBSCRIBED') broadcast();
+  },
   onPlayers: list => { players = list; render(); },
   onBroadcast: (ev) => { if (ev === 'hello') broadcast(); },
 });
@@ -119,7 +138,7 @@ setInterval(broadcast, 2000);
 function go(dir) {
   if (dir > 0) {
     if (S.phase === 'lobby') { S.phase = 'question'; S.qi = 0; }
-    else if (S.phase === 'question') { S.results[S.qi] = counts(); S.phase = 'reveal'; celebrate(); }
+    else if (S.phase === 'question') { S.results[S.qi] = counts(); S.phase = 'reveal'; celebrate(); if (musicOn) BGM.fanfare(); }
     else if (S.phase === 'reveal') { if (S.qi < Q.length - 1) { S.qi++; S.phase = 'question'; } else S.phase = 'end'; }
     else return;
   } else {
@@ -175,6 +194,7 @@ function render() {
   nb.disabled = S.phase === 'end';
   nb.textContent = { lobby: '게임 시작 ▶', question: '결과 공개 🎉', reveal: S.qi < Q.length - 1 ? '다음 문제 ▶' : '최종 결과 ▶', end: '끝!' }[S.phase];
   $('prevBtn').disabled = S.phase === 'lobby';
+  if (typeof renderJump === 'function') renderJump();
 
   // 캐릭터
   const hidden = S.blind && S.phase === 'question';
@@ -217,6 +237,33 @@ $('wipeBtn').onclick = () => {
   room.send('reset', { epoch: S.epoch });
   commit();
 };
+// 문제 바로가기
+$('jump').insertAdjacentHTML('beforeend', Q.map((_, i) => `<button data-q="${i}" title="${i + 1}번 문제로">${i + 1}</button>`).join(''));
+$('jump').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.qi = +b.dataset.q; S.phase = 'question'; showQr = false; commit();
+});
+function renderJump() {
+  document.querySelectorAll('#jump button').forEach(b => {
+    const i = +b.dataset.q;
+    b.classList.toggle('cur', (S.phase === 'question' || S.phase === 'reveal') && S.qi === i);
+    b.classList.toggle('done', !!S.results[i]);
+  });
+}
+
+// 배경음악: 처음 클릭/키 입력 때 자동 시작 (브라우저 규칙상 클릭 전엔 소리 못 냄)
+let musicOn = localStorage.getItem('bq_bgm') !== 'off';
+function renderBgm() { $('bgmBtn').classList.toggle('on', BGM.playing); $('bgmBtn').textContent = BGM.playing ? '🎵 음악 끄기' : '🎵 음악 켜기'; }
+$('bgmBtn').onclick = e => {
+  e.stopPropagation();
+  if (BGM.playing) { BGM.stop(); musicOn = false; } else { BGM.start(); musicOn = true; }
+  localStorage.setItem('bq_bgm', musicOn ? 'on' : 'off'); renderBgm();
+};
+const autoStart = () => { if (musicOn && !BGM.playing) { BGM.start(); renderBgm(); } };
+addEventListener('pointerdown', autoStart);
+addEventListener('keydown', autoStart);
+renderBgm();
+
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
