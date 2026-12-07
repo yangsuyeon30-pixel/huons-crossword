@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffd43b">
-<title>일하는 방식 밸런스 게임</title>
-<link rel="stylesheet" href="common.css?v=20261207b">
+<title>회사생활 & 업무스타일 밸런스 게임</title>
+<link rel="stylesheet" href="common.css?v=20261207c">
 <style>
   body { background: #ffd43b; }
   .screen { display: none; min-height: 100%; }
@@ -90,7 +90,7 @@
 <body>
 
 <section class="screen" id="join">
-  <h1><small>2026 신입사원 오리엔테이션</small>일하는 방식<br>밸런스 게임</h1>
+  <h1><small>2026 신입사원 오리엔테이션</small>회사생활 &amp; 업무스타일<br>밸런스 게임</h1>
   <div class="card">
     <label for="name">이름</label>
     <input id="name" maxlength="8" placeholder="이름을 적어주세요" autocomplete="off">
@@ -138,7 +138,7 @@
 <div class="banner" id="banner"><div class="big" id="bBig"></div><div class="small" id="bSmall"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="common.js?v=20261207b"></script>
+<script src="common.js?v=20261207c"></script>
 <script>
 const $ = id => document.getElementById(id);
 const C = BQ.CHARS;
@@ -190,9 +190,9 @@ function startGame() {
   $('lobbyFace').textContent = C[me.char].emoji;
   if (!room) {
     room = BQ.createRoom(me.id, {
-      onStatus: s => {
+      onStatus: (s, e) => {
         $('dot').classList.toggle('on', s === 'SUBSCRIBED');
-        $('conn').textContent = s === 'SUBSCRIBED' ? '' : s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? '⚠️ 연결 오류' : '연결 중…';
+        $('conn').textContent = s === 'SUBSCRIBED' ? '' : s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? '⚠️ 연결 오류 ' + (e && e.message ? e.message.slice(0, 40) : s) : '연결 중…';
         $('conn').classList.toggle('bad', s === 'CHANNEL_ERROR' || s === 'TIMED_OUT');
         if (s === 'SUBSCRIBED') room.send('hello', {});
       },

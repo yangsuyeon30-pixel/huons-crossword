@@ -36,7 +36,7 @@ window.BQ = (() => {
   }
 
   function summaryHtml(Q, results) {
-    let html = '<h2>📊 우리 동기들의 일하는 방식</h2>';
+    let html = '<h2>📊 우리 동기들의 회사생활 & 업무스타일</h2>';
     Q.forEach((q, i) => {
       const r = (results || {})[i] || { a: 0, b: 0 };
       const tot = r.a + r.b;
