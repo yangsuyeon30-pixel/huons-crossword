@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffd43b">
 <title>일하는 방식 밸런스 게임</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=20261207b">
 <style>
   body { background: #ffd43b; }
   .screen { display: none; min-height: 100%; }
@@ -36,6 +36,8 @@
   .top .who button { background: none; border: none; text-decoration: underline; font-size: 12px; color: #444; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #aaa; display: inline-block; }
   .dot.on { background: #22c55e; }
+  .conn { font-size: 12px; font-weight: 800; color: #6b5800; }
+  .conn.bad { color: #c92a2a; }
 
   /* 무대: 빔 화면과 똑같은 16:9 */
   .stage-wrap { width: 100%; aspect-ratio: 16 / 9; flex: none; }
@@ -105,7 +107,7 @@
 <section class="screen" id="game">
   <div class="top">
     <span class="qno" id="qno">대기실</span>
-    <span class="dot" id="dot"></span>
+    <span class="dot" id="dot"></span><span class="conn" id="conn">연결 중…</span>
     <span class="who"><span class="mini" id="myFace"></span><span id="myName"></span><button id="change">변경</button></span>
   </div>
 
@@ -135,8 +137,8 @@
 
 <div class="banner" id="banner"><div class="big" id="bBig"></div><div class="small" id="bSmall"></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="common.js?v=20261207b"></script>
 <script>
 const $ = id => document.getElementById(id);
 const C = BQ.CHARS;
@@ -190,6 +192,8 @@ function startGame() {
     room = BQ.createRoom(me.id, {
       onStatus: s => {
         $('dot').classList.toggle('on', s === 'SUBSCRIBED');
+        $('conn').textContent = s === 'SUBSCRIBED' ? '' : s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? '⚠️ 연결 오류' : '연결 중…';
+        $('conn').classList.toggle('bad', s === 'CHANNEL_ERROR' || s === 'TIMED_OUT');
         if (s === 'SUBSCRIBED') room.send('hello', {});
       },
       onPlayers: list => { players = list; render(); },

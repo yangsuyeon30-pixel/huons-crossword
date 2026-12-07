@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>밸런스 게임 · 진행자 화면</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=20261207b">
 <style>
   body { overflow: hidden; }
   .wrap { height: 100vh; display: flex; flex-direction: column; padding: 14px 18px 12px; gap: 10px; }
@@ -17,6 +17,8 @@
   header .join b { color: #111; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #aaa; margin-right: 6px; vertical-align: middle; }
   .dot.on { background: #22c55e; }
+  .conn { font-size: 13px; font-weight: 800; color: #888; }
+  .conn.bad { color: #e03131; }
 
   .stage-wrap { flex: 1; }
 
@@ -37,6 +39,7 @@
     <h1>일하는 방식 밸런스 게임</h1>
     <span class="spacer"></span>
     <span class="join" id="joinSmall"></span>
+    <span class="conn" id="conn">연결 중…</span>
     <span class="people"><span class="dot" id="dot"></span><span id="people">0</span>명 입장</span>
   </header>
 
@@ -65,10 +68,10 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="common.js"></script>
-<script src="questions.js"></script>
+<script src="common.js?v=20261207b"></script>
+<script src="questions.js?v=20261207b"></script>
 <script>
 const Q = window.BQ_QUESTIONS;
 const $ = id => document.getElementById(id);
@@ -90,7 +93,12 @@ try {
 BQ.fitStage($('wrap'), field);
 
 const room = BQ.createRoom('host', {
-  onStatus: s => { $('dot').classList.toggle('on', s === 'SUBSCRIBED'); if (s === 'SUBSCRIBED') broadcast(); },
+  onStatus: s => {
+    $('dot').classList.toggle('on', s === 'SUBSCRIBED');
+    $('conn').textContent = s === 'SUBSCRIBED' ? '' : s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' ? '⚠️ 연결 오류 (' + s + ')' : '연결 중…';
+    $('conn').classList.toggle('bad', s === 'CHANNEL_ERROR' || s === 'TIMED_OUT');
+    if (s === 'SUBSCRIBED') broadcast();
+  },
   onPlayers: list => { players = list; render(); },
   onBroadcast: (ev) => { if (ev === 'hello') broadcast(); },
 });

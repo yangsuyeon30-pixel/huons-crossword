@@ -1,7 +1,8 @@
 // 밸런스 게임 공용 코드: 캐릭터, 배치 계산, 실시간 연결
 window.BQ = (() => {
   const SUPABASE_URL = 'https://aptvbydrycmfygdgqckk.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_MytsJtR1YYK2HHjk1dQ8Dg_ubPN-7tT';
+  // 실시간(Realtime) 연결은 예전 형식 공개 키(anon)가 가장 확실하게 됨. 공개용 키라 페이지에 있어도 괜찮음.
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwdHZieWRyeWNtZnlnZGdxY2trIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzODg3MDMsImV4cCI6MjEwNzk2NDcwM30.sGbkXmcQCqpvyyaTXMwW-bKQ-xRkGQEPQuejmJ58A0I';
   const CHANNEL = 'huons-balance-v1';
 
   const CHARS = {
@@ -131,9 +132,10 @@ window.BQ = (() => {
     };
     ch.on('presence', { event: 'sync' }, emitPlayers);
     for (const ev of ['state', 'hello', 'reset']) ch.on('broadcast', { event: ev }, m => h.onBroadcast && h.onBroadcast(ev, m.payload));
-    ch.subscribe(status => {
+    ch.subscribe((status, err) => {
       subscribed = status === 'SUBSCRIBED';
-      h.onStatus && h.onStatus(status);
+      if (err) console.warn('realtime', status, err);
+      h.onStatus && h.onStatus(status, err);
       if (subscribed && mine) ch.track(mine);
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && subscribed && mine) ch.track(mine); });
