@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#ffd43b">
 <title>회사생활 & 업무스타일 밸런스 게임</title>
-<link rel="stylesheet" href="common.css?v=20261207d">
+<link rel="stylesheet" href="common.css?v=20261207e">
 <style>
   body { background: #ffd43b; }
   .screen { display: none; min-height: 100%; }
@@ -138,7 +138,7 @@
 <div class="banner" id="banner"><div class="big" id="bBig"></div><div class="small" id="bSmall"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="common.js?v=20261207d"></script>
+<script src="common.js?v=20261207e"></script>
 <script>
 const $ = id => document.getElementById(id);
 const C = BQ.CHARS;
@@ -168,7 +168,8 @@ $('enter').onclick = () => {
   if (!name) return $('err').textContent = '이름을 적어주세요!';
   if (!pickChar) return $('err').textContent = '캐릭터를 골라주세요!';
   $('err').textContent = '';
-  me = { id: me?.id || 'p' + Math.random().toString(36).slice(2, 10), name, char: pickChar, joined: me?.joined || Date.now(), epoch: me?.epoch };
+  // 새로 입장할 때는 초기화 번호를 비워 둠 → 지금 진행 중인 게임 번호를 그대로 받아들임 (예전 값 때문에 튕기지 않게)
+  me = { id: me?.id || 'p' + Math.random().toString(36).slice(2, 10), name, char: pickChar, joined: me?.joined || Date.now() };
   save(); startGame();
 };
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });

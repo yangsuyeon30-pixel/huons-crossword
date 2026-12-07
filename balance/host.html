@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>회사생활 & 업무스타일 밸런스 게임 · 진행자 화면</title>
-<link rel="stylesheet" href="common.css?v=20261207d">
+<link rel="stylesheet" href="common.css?v=20261207e">
 <style>
   body { overflow: hidden; }
   .wrap { height: 100vh; display: flex; flex-direction: column; padding: 14px 18px 12px; gap: 10px; }
@@ -79,9 +79,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="bgm.js?v=20261207d"></script>
-<script src="common.js?v=20261207d"></script>
-<script src="questions.js?v=20261207d"></script>
+<script src="bgm.js?v=20261207e"></script>
+<script src="common.js?v=20261207e"></script>
+<script src="questions.js?v=20261207e"></script>
 <script>
 const Q = window.BQ_QUESTIONS;
 const $ = id => document.getElementById(id);
@@ -89,6 +89,7 @@ const field = $('field');
 const SAVE = 'bq_host_v1';
 
 let S = Object.assign({ qi: 0, phase: 'lobby', blind: false, results: {}, epoch: Date.now() }, JSON.parse(localStorage.getItem(SAVE) || '{}'));
+localStorage.setItem(SAVE, JSON.stringify(S)); // 초기화 번호를 바로 저장 → 새로고침해도 안 바뀜
 let players = [];
 let showQr = false;
 
