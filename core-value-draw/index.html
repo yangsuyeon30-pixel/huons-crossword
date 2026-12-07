@@ -58,6 +58,17 @@ main{margin-top:-64px}
 .tg{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:15px;white-space:nowrap}
 .none{color:var(--muted);font-size:15px}
 .note{color:var(--muted);font-size:14px;margin-top:14px}
+.pick{position:fixed;inset:0;z-index:50;background:rgba(6,20,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.pick[hidden]{display:none}
+.pbox{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.pbox h3{margin:0 0 4px;font-size:22px;font-weight:900}
+.pbox p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;background:var(--c);color:#fff;text-align:left;font-size:18px}
+.opt small{margin-left:auto;font-size:13px;font-weight:700;opacity:.9}
+.opt.sel{outline:3px solid var(--ink);outline-offset:2px}
+.pacts{display:flex;gap:8px;margin-top:12px}
+.pacts button{flex:1;background:var(--back);color:var(--ink);font-size:15px}
 @media(max-width:600px){header{padding-bottom:84px}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.t{aspect-ratio:16/10}.controls button{flex:1 1 auto}.row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.t .in{transition:none}}
 </style>
@@ -84,10 +95,18 @@ main{margin-top:-64px}
     <section class="tally">
       <h2>가치별 배정 결과</h2>
       <div class="rows" id="rows"></div>
-      <p class="note">카드를 하나씩 눌러 조별로 뽑거나, 전체 추첨으로 모든 조를 한 번에 공개할 수 있습니다. 결과는 이 브라우저에 저장되어 새로고침해도 유지됩니다.</p>
+      <p class="note">조 카드를 눌러 가치를 직접 고르거나(🎲 랜덤도 가능), 전체 추첨으로 남은 조를 한 번에 뽑을 수 있습니다. 이미 정한 조도 다시 눌러 바꿀 수 있어요. 결과는 이 브라우저에 저장되어 새로고침해도 유지됩니다.</p>
     </section>
   </div>
 </main>
+<div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="pbox">
+    <h3 id="ptitle"></h3>
+    <p id="pdesc"></p>
+    <div class="opts" id="opts"></div>
+    <div class="pacts"><button id="prand">🎲 랜덤으로 뽑기</button><button id="pclear">선택 취소</button><button id="pclose">닫기</button></div>
+  </div>
+</div>
 <script>
 {
 const VALUES=[
@@ -104,7 +123,7 @@ const $=id=>document.getElementById(id);
 const board=$('board'),rows=$('rows'),status=$('status'),btnAll=$('all'),btnReset=$('reset'),even=$('even');
 let result=Array(TEAMS).fill(null), busy=false;
 
-$('sub').textContent=`1조부터 ${TEAMS}조까지, 각 조가 맡을 핵심가치를 하나씩 뽑습니다.`;
+$('sub').textContent=`1조부터 ${TEAMS}조까지, 조별로 맡을 핵심가치를 하나씩 직접 고르거나 추첨합니다.`;
 $('evenLabel').textContent=PER===1?'조마다 서로 다른 가치 배정 (중복 없음)':`가치마다 최대 ${PER}개 조씩 고르게 배정`;
 
 function rand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
@@ -123,7 +142,7 @@ $('chips').innerHTML=VALUES.map(v=>`<span class="chip" style="--c:${v.c}"><i></i
 board.innerHTML=Array.from({length:TEAMS},(_,i)=>`
   <button class="t" id="t${i}" aria-label="${i+1}조 추첨">
     <div class="in">
-      <div class="face front"><div class="n">${i+1}<small>조</small></div><div class="roll"></div><div class="hint">눌러서 뽑기</div></div>
+      <div class="face front"><div class="n">${i+1}<small>조</small></div><div class="roll"></div><div class="hint">눌러서 가치 선택</div></div>
       <div class="face back"><div class="n">${i+1}조</div><div class="v"></div></div>
     </div>
   </button>`).join('');
@@ -143,7 +162,7 @@ function paintTally(){
     return `<div class="row" style="--c:${v.c}"><b><i></i>${v.k}</b><div class="teams">${ts.length?ts.map(t=>`<span class="tg">${t}조</span>`).join(''):'<span class="none">아직 없음</span>'}</div></div>`;
   }).join('');
   const left=result.filter(r=>r===null).length;
-  status.textContent=busy?'추첨 중…':left===TEAMS?'카드를 누르거나 전체 추첨을 시작하세요.':left?`${TEAMS-left}개 조 완료, ${left}개 조 남음`:`${TEAMS}개 조 추첨이 모두 끝났습니다.`;
+  status.textContent=busy?'추첨 중…':left===TEAMS?'조 카드를 눌러 가치를 고르거나, 전체 추첨을 시작하세요.':left?`${TEAMS-left}개 조 완료, ${left}개 조 남음`:`${TEAMS}개 조 추첨이 모두 끝났습니다.`;
   btnAll.disabled=busy||left===0;
   btnReset.disabled=busy;
   even.disabled=busy||left<TEAMS;
@@ -186,7 +205,31 @@ async function drawAll(){
 
 async function run(fn){if(busy)return;busy=true;paintTally();try{await fn()}finally{busy=false;paintTally()}}
 
-board.addEventListener('click',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.id.slice(1);if(result[i]===null)run(()=>draw(i))});
+let cur=-1;
+const pick=$('pick'),opts=$('opts');
+function openPick(i){
+  if(busy) return;
+  cur=i;
+  $('ptitle').textContent=`${i+1}조 핵심가치 선택`;
+  $('pdesc').textContent=even.checked?'다른 조가 이미 고른 가치는 선택할 수 없어요.':'원하는 가치를 하나 고르세요.';
+  opts.innerHTML=VALUES.map((v,vi)=>{
+    const by=result.map((r,j)=>r===vi&&j!==i?j+1:0).filter(Boolean);
+    const full=even.checked&&by.length>=PER;
+    return `<button class="opt${result[i]===vi?' sel':''}" data-v="${vi}" style="--c:${v.c}" ${full?'disabled':''}>${v.k}${by.length?`<small>${by.join(', ')}조 선택</small>`:''}</button>`;
+  }).join('');
+  $('prand').hidden=result[i]!==null;
+  $('pclear').hidden=result[i]===null;
+  pick.hidden=false;
+  (opts.querySelector('button:not([disabled])')||$('pclose')).focus();
+}
+function closePick(){pick.hidden=true;if(cur>=0)$('t'+cur).focus();cur=-1}
+opts.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;result[cur]=+b.dataset.v;save();paintCard(cur);paintTally();closePick()});
+$('prand').addEventListener('click',()=>{const i=cur;closePick();if(!pool().length){alert('남은 가치가 없어요.');return}run(()=>draw(i))});
+$('pclear').addEventListener('click',()=>{result[cur]=null;save();paintCard(cur);paintTally();closePick()});
+$('pclose').addEventListener('click',closePick);
+pick.addEventListener('click',e=>{if(e.target===pick)closePick()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pick.hidden)closePick()});
+board.addEventListener('click',e=>{const t=e.target.closest('.t');if(!t)return;openPick(+t.id.slice(1))});
 btnAll.addEventListener('click',()=>run(drawAll));
 btnReset.addEventListener('click',()=>{if(busy)return;result=Array(TEAMS).fill(null);save();paintAll()});
 even.addEventListener('change',()=>{save();paintTally()});
